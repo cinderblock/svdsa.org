@@ -6,4 +6,4 @@ title: My New Cool Page
 draft: true
 ---
 
-Write the page here.
+This is my cool new page!
