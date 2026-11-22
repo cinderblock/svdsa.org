@@ -239,6 +239,10 @@ They sign in with whatever identity provider is enabled on the application
 (Google, GitHub, email one-time-code, …) and their commits are authored under
 that email.
 
+The UUID in that link is the **policy** ID. It is not `CF_ACCESS_AUD`: that is
+the application's 64-hex Audience tag, on the app's Details tab. Using one for
+the other rejects every token with a 403 while the config looks right.
+
 > ⚠ That link, the account ID and the `CF_ACCESS_*` vars in `wrangler.jsonc`
 > are all on the SVDSA **test** account. When the chapter approves the move to
 > their own account, every one of them changes — re-run `bun run setup:editor`
