@@ -14,31 +14,33 @@ workingGroups:
   - label: Community Safety
     to: /community-safety/
     icon: 🦺
-  - label: Ecosocialist
-    to: /ecosocialist/
-    icon: 🌱
-  - label: Healthcare
-    to: /healthcare/
-    icon: 🩺
+  - label: Electoral
+    to: /electoral/
+    icon: 🗳️
   - label: International Solidarity
     to: /international-solidarity/
     icon: 🌎
   - label: Liberation & Justice
     to: /liberation-and-justice/
-    icon: ⚖️
+    icon: ✊🏾
   - label: Mutual Aid
     to: /mutual-aid/
     icon: ⛑️
   - label: Political Education
     to: /political-education/
     icon: 📚
-  - label: Socialist Feminist
-    to: /socialist-feminist/
-    icon: ✊
+# Ecosocialist, Healthcare and Socialist Feminist left the live site's menu in
+# 2026; their pages still exist at the same addresses.
 committees:
   - label: Steering
     to: /steering/
     icon: 🧭
+  - label: Agenda & Meeting Planning
+    to: /agenda-meeting-planning/
+    icon: 📔
+  - label: Bylaws Committee
+    to: /cmte-bylaws/
+    icon: ⚖️
   - label: Communications
     to: /communications/
     icon: 🔊
@@ -48,15 +50,12 @@ committees:
   - label: Membership
     to: /membership/
     icon: 🌹
-  - label: Electoral
-    to: /electoral/
-    icon: ☑️
   - label: Tech & Data
     to: /tech-and-data/
     icon: 💻
   - label: Social
     to: /social/
-    icon: 🤝
+    icon: 🫱🏽‍🫲🏼
 resources:
   - label: Voters' Guide
     to: /voters-guide/

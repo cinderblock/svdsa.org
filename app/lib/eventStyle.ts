@@ -58,17 +58,27 @@ export function categoryStyle(
   return cat ? { ["--cat-hue"]: String(categoryHue(cat)) } : undefined;
 }
 
+/**
+ * A group's name with the decoration that differs between the menu and the
+ * category vocabulary stripped: "Committee - Tech and Data", "Tech & Data" and
+ * "Bylaws Committee" / "Committee - Bylaws" each meet on one key.
+ */
+const groupKey = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/\s*&\s*/g, " and ")
+    .replace(/^(wg|committee)\s*-\s*/, "")
+    .replace(/\s+committee$/, "");
+
 /** Emoji for a category, reusing the group's own icon where there is one. */
 const GROUP_ICONS: Record<string, string> = Object.fromEntries(
   [...WORKING_GROUPS, ...COMMITTEES]
     .filter((g) => g.icon)
-    .map((g) => [g.label.toLowerCase().replace(/\s*&\s*/g, " and "), g.icon!]),
+    .map((g) => [groupKey(g.label), g.icon!]),
 );
 
 export function categoryIcon(category: string): string | undefined {
-  const k = category.toLowerCase();
-  const bare = k.replace(/^(wg|committee)\s*-\s*/, "");
-  return GROUP_ICONS[bare] ?? GROUP_ICONS[k];
+  return GROUP_ICONS[groupKey(category)];
 }
 
 export type Place = "online" | "in-person" | "hybrid";
