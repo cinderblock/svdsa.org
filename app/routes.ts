@@ -3,6 +3,10 @@ import { type RouteConfig, index, route } from "@react-router/dev/routes";
 export default [
   index("routes/home.tsx"),
   route("calendar", "routes/calendar.tsx"),
+  // One category's calendar — where WordPress's category listings 301 to.
+  route("calendar/category/:slug", "routes/calendar.tsx", {
+    id: "calendar-category",
+  }),
   route("blog", "routes/blog.tsx"),
   route("event/*", "routes/event.tsx"),
   // Purpose-built pages that embed the chapter's external services; these

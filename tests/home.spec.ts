@@ -269,13 +269,13 @@ test.describe("Calendar subscription feeds", () => {
     );
   });
 
-  test("?category= narrows the calendar to one category, and its feed", async ({
+  test("/calendar/category/<slug>/ narrows to one category, and its feed", async ({
     page,
     request,
   }) => {
     // Where the old WordPress listings (/events/category/sv-dsa/labor/list/)
     // land, so a group page's "Upcoming Events" link still means something.
-    await page.goto("/calendar?category=committee-social");
+    await page.goto("/calendar/category/committee-social/");
     const chip = page.getByRole("button", {
       name: /Showing only Committee - Social/,
     });
@@ -296,13 +296,13 @@ test.describe("Calendar subscription feeds", () => {
     );
     await chip.click();
     await expect(chip).toHaveCount(0, { timeout: 15_000 });
-    await expect(page).not.toHaveURL(/category=/);
+    await expect(page).toHaveURL(/\/calendar$/);
   });
 
-  test("an unknown ?category= says so rather than showing nothing", async ({
+  test("an unknown category says so rather than showing nothing", async ({
     page,
   }) => {
-    await page.goto("/calendar?category=no-such-group");
+    await page.goto("/calendar/category/no-such-group/");
     await expect(
       page.getByText(/no event category “no-such-group”/),
     ).toBeVisible({

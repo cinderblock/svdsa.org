@@ -6,6 +6,8 @@ import posts from "./content/generated/posts.json";
 import events from "./content/generated/events-upcoming.json";
 import past from "./content/generated/events-past.json";
 import series from "./content/generated/events-series.json";
+import eventCategories from "./content/generated/config/event-categories.json";
+import { categorySlug } from "./app/lib/eventFacets";
 
 // Every path that gets prerendered to static HTML. Preserves the legacy
 // WordPress URLs (pages at their own paths, posts at /YYYY/MM/DD/slug/, events
@@ -18,6 +20,12 @@ const staticPaths = [
   "/donate/",
   "/contact/",
 ];
+
+// One calendar page per category in the vocabulary — the targets of the old
+// WordPress category-listing redirects, so they must exist without JS.
+const categoryPaths = (
+  eventCategories as { categories: { label: string }[] }
+).categories.map((c) => `/calendar/category/${categorySlug(c.label)}/`);
 
 // Paths that have their own purpose-built routes instead of the WP-page splat.
 const OVERRIDDEN = new Set(["/", "/blog/", "/join/", "/donate/", "/contact/"]);
@@ -46,7 +54,13 @@ const eventPaths = [
 export default {
   ssr: false,
   prerender: [
-    ...new Set([...staticPaths, ...pagePaths, ...postPaths, ...eventPaths]),
+    ...new Set([
+      ...staticPaths,
+      ...categoryPaths,
+      ...pagePaths,
+      ...postPaths,
+      ...eventPaths,
+    ]),
   ],
   // Workers static assets answers every path that isn't a file with
   // build/client/404.html and a 404 status ("not_found_handling" in

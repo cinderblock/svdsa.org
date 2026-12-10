@@ -1,6 +1,6 @@
 import type { MetaFunction } from "react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { MonthView, WeekView } from "~/components/CalendarViews";
 import { EventCard } from "~/components/EventCard";
 import { expandEvents, upcomingEvents } from "~/lib/data";
@@ -17,8 +17,10 @@ import { useNow } from "~/lib/useNow";
 import { EVENT_CATEGORIES, SITE } from "~/lib/site";
 import { CALENDAR_LOOKBACK_DAYS, chapterDay, shiftDay } from "~/lib/today";
 
-export const meta: MetaFunction = () => [
-  { title: `Calendar · ${SITE.name}` },
+export const meta: MetaFunction = ({ params }) => [
+  {
+    title: `${(params.slug && CATEGORY_BY_SLUG.get(params.slug)) ?? "Calendar"} · ${SITE.name}`,
+  },
   {
     name: "description",
     content:
@@ -41,7 +43,7 @@ function useOrigin(): string | null {
   return origin;
 }
 
-/** Category by its URL slug, for `?category=` ("wg-housing" → "WG - Housing"). */
+/** Category by its URL slug ("wg-housing" → "WG - Housing"). */
 const CATEGORY_BY_SLUG = new Map(
   EVENT_CATEGORIES.map((c) => [categorySlug(c.label), c.label]),
 );
@@ -70,18 +72,23 @@ export default function Calendar() {
     setParams(p, { replace: true, preventScrollReset: true });
   };
 
-  // One category, from the URL. This is what the old WordPress category
-  // listings (/events/category/sv-dsa/labor/list/, linked from every group's
-  // page) 301 to, so it has to survive being shared and bookmarked.
-  const categoryParam = params.get("category");
+  // One category, from the PATH: /calendar/category/<slug>/. This is where
+  // the old WordPress category listings (/events/category/sv-dsa/labor/list/,
+  // linked from every group's page) 301 to. A path rather than ?category=,
+  // because Cloudflare's production redirects drop a query string written
+  // into the destination (wrangler dev keeps it, so only production showed
+  // it) — and a path can be prerendered, so a reader without JS gets the
+  // filtered list too.
+  const { slug: categoryParam } = useParams();
   const category = categoryParam
     ? (CATEGORY_BY_SLUG.get(categoryParam) ?? null)
     : null;
-  const clearCategory = () => {
-    const p = new URLSearchParams(params);
-    p.delete("category");
-    setParams(p, { replace: true, preventScrollReset: true });
-  };
+  const navigate = useNavigate();
+  const clearCategory = () =>
+    navigate(
+      { pathname: "/calendar", search: params.size ? `?${params}` : "" },
+      { preventScrollReset: true },
+    );
 
   // Recompute the whole list from the recurrence rules against the *client's*
   // clock: drops past events, and extends recurring series a year out — so the

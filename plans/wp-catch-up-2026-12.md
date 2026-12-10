@@ -72,7 +72,7 @@ Bucket A — faithful ports, config-level (doing now):
 3. [x] `event-categories.yaml`: Agenda & Meeting Planning, Bylaws, Priority
        Campaign.
 4. [x] `socials.yaml`: handles, drop Twitter.
-5. [x] Calendar `?category=<slug>` filter, and 301s from
+5. [x] Calendar `/calendar/category/<slug>/` pages, and 301s from
        `/events/category/sv-dsa/<cat>/list/` to it.
 6. [x] Close the emoji / Electoral items in TODO.md.
 
@@ -91,6 +91,12 @@ WebPress importer's recurrence gap (`plans/calendar-recurrence-restore.md` §
   `public/_redirects` with one generated from an empty `redirects.yaml`, so
   `/events`, `/events/*`, `/feed*` had been 404s since 2026-08-09. Restored in
   `redirects.yaml`.
+- **Cloudflare production drops a query string written into a redirect
+  destination** and passes the request's own query instead:
+  `/events/category/sv-dsa/labor/list/` answered `301 Location: /calendar`
+  in production while `wrangler dev` answered `/calendar?category=wg-labor`.
+  So the targets are paths, `/calendar/category/<slug>/`, prerendered. Probe
+  production, not just `wrangler dev`, for anything redirect-shaped.
 - Category redirects must precede `/events/*` and children precede the
   `sv-dsa` parent: Cloudflare stops at the first match. `categoryRedirects`
   sorts by depth; build-content puts them ahead of the yaml rules.

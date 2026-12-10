@@ -101,7 +101,9 @@ HTTP 301   Location: /housing/
 The Events Calendar's per-category listings (`/events/category/sv-dsa/labor/list/`
 and everything else under a category) are generated rather than listed: each
 category in `event-categories.yaml` carries its WordPress path as `wp:`, and its
-old URLs 301 to `/calendar?category=<slug>`. Every group page links one of
+old URLs 301 to `/calendar/category/<slug>/`, a prerendered calendar of just that
+category. (A path, not `?category=`: Cloudflare's production router drops a
+query string written into a destination, though `wrangler dev` keeps it.) Every group page links one of
 these, so they're the most-linked old addresses on the site.
 
 `scripts/redirects.ts` **fails the build** rather than shipping a rule that
@@ -177,7 +179,7 @@ replacing the wholesale delete with a merge.
 through them, so there is no prev/next paging to hunt through (which also suits
 a phone). Month is a real `<table>` grid so screen readers get row/column
 semantics. The active view lives in the URL (`?view=week`) so it can be shared,
-and the facet filters and search apply to every view. `?category=wg-housing`
+and the facet filters and search apply to every view. `/calendar/category/wg-housing/`
 narrows to one category (shown as a removable chip, with that category's feed
 in the subscribe box); it's where the old WordPress category listings land. See
 `app/components/CalendarViews.tsx`.

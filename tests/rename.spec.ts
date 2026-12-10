@@ -164,11 +164,11 @@ test.describe("categoryRedirects", () => {
   test("send a category's listing, and everything under it, to the filtered calendar", () => {
     expect(rules).toContainEqual({
       from: "/events/category/sv-dsa/labor",
-      to: "/calendar?category=wg-labor",
+      to: "/calendar/category/wg-labor/",
     });
     expect(rules).toContainEqual({
       from: "/events/category/sv-dsa/labor/*",
-      to: "/calendar?category=wg-labor",
+      to: "/calendar/category/wg-labor/",
     });
     expect(rules.some((r) => r.to.includes("finance"))).toBe(false);
   });

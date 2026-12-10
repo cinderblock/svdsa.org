@@ -40,7 +40,9 @@ export function categoryRedirects(
     .sort((a, b) => b.wp!.split("/").length - a.wp!.split("/").length)
     .flatMap((c) => {
       const from = `/events/category/${c.wp}`;
-      const to = `/calendar?category=${slugOf(c.label)}`;
+      // A path, not ?category=: Cloudflare's production router drops a query
+      // string written into a destination (wrangler dev keeps it).
+      const to = `/calendar/category/${slugOf(c.label)}/`;
       return [
         { from, to },
         { from: `${from}/*`, to },
