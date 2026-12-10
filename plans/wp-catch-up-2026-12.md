@@ -110,6 +110,16 @@ WebPress importer's recurrence gap (`plans/calendar-recurrence-restore.md` §
 - Both `linktr.ee/silicon_valley_dsa` and `linktr.ee/siliconvalleydsa` answer
   200; the live site links the latter everywhere.
 
+## Current state (2026-12-10 4:10 PM PST)
+
+- On `red`: `6ad594e` menu, `d8f2a38` category redirects, `49a2e2c` category
+  pages, `6177798` overlap-free redirects. CI green on all.
+- **Workers Builds failed for `site` on `6177798`** (`edit` passed) —
+  build `ba8c9abc-bf94-4f06-9568-5d1349ab9b05`. GitHub shows no log; local
+  `bun run build` and `wrangler deploy --dry-run` both pass. Production is
+  still on `49a2e2c`, where every category URL 301s to plain `/calendar`.
+  Needs the build log (Cloudflare dashboard) before anything else.
+
 ## Open questions
 
 1. Instagram feed: recommend **not** auto-pulling (photo-consent rule in
