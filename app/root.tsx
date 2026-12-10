@@ -3,6 +3,7 @@ import "@fontsource-variable/inter/index.css";
 import "./styles/global.css";
 import { Header } from "~/components/Header";
 import { Footer } from "~/components/Footer";
+import { NotFound } from "~/components/NotFound";
 import { TimeZoneProvider } from "~/lib/timezone";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -59,6 +60,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Scripts />
       </body>
     </html>
+  );
+}
+
+/**
+ * The SPA shell's body. The shell is build/client/404.html, which Workers
+ * static assets serves, with a 404 status, for every path that isn't a file
+ * (see react-router.config.ts). With JS, the router renders the path's real
+ * route at once: an event date past the prerendered window, or the not-found
+ * page. Without JS, this is all there is, so it says "not found".
+ */
+export function HydrateFallback() {
+  return (
+    <noscript>
+      <NotFound />
+    </noscript>
   );
 }
 

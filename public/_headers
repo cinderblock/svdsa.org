@@ -1,10 +1,23 @@
-# Cloudflare headers (Pages + Workers static assets honor this file).
-
+# Response headers for Workers static assets:
+# https://developers.cloudflare.com/workers/static-assets/headers/
+#
+# No script-src or style-src: React Router writes inline scripts into each page,
+# and migrated content embeds third-party scripts and iframes.
+# frame-ancestors 'self' (not 'none'): nothing frames the site today, but the
+# old X-Frame-Options: SAMEORIGIN allowed same-origin framing, so this keeps it.
+# Cross-Origin-Opener-Policy allows popups: the Zeffy and Action Network
+# embeds may open payment or sign-in windows that need their opener.
+# HSTS leaves out includeSubDomains: the chapter's domain may have subdomains
+# that aren't all HTTPS.
 /*
+  Content-Security-Policy: frame-ancestors 'self'; base-uri 'none'; object-src 'none'
+  X-Frame-Options: SAMEORIGIN
+  Strict-Transport-Security: max-age=63072000
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
 
-# Fingerprinted build assets are immutable — cache hard.
+# Vite names these files by content hash, so they never change.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

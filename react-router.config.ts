@@ -1,4 +1,6 @@
 import type { Config } from "@react-router/dev/config";
+import { renameSync } from "node:fs";
+import { join } from "node:path";
 import pages from "./content/generated/pages.json";
 import posts from "./content/generated/posts.json";
 import events from "./content/generated/events-upcoming.json";
@@ -29,8 +31,8 @@ const postPaths = (posts as { path: string }[]).map((p) => p.path);
 // Event pages: every upcoming one-off, plus recurring occurrences inside the
 // prerendered window (see PRERENDER_DAYS in scripts/build-content.ts), plus one
 // page per recurring SERIES (/event/<slug>/ — "when does this meet?").
-// Occurrences beyond the window resolve client-side from the rule via the SPA
-// fallback, so no dated URL 404s.
+// Occurrences beyond the window render client-side from the rule, in the SPA
+// shell (404.html, below).
 //
 // The recent past is prerendered too. The calendar scrolls back into it once
 // hydrated, and a link shared last week should still open without JS — these
@@ -46,4 +48,17 @@ export default {
   prerender: [
     ...new Set([...staticPaths, ...pagePaths, ...postPaths, ...eventPaths]),
   ],
+  // Workers static assets answers every path that isn't a file with
+  // build/client/404.html and a 404 status ("not_found_handling" in
+  // wrangler.jsonc). That file is React Router's SPA shell, not a prerendered
+  // not-found page: the shell renders whatever route matches the URL, so an
+  // event date past the prerendered window still shows its event (with a 404
+  // status, as it isn't a static page), and anything else gets the not-found
+  // page. Without JS, the shell says "not found" (HydrateFallback in
+  // app/root.tsx). A prerendered page can't stand in for the shell: hydrating
+  // it at another URL renders the page it was built for, whatever the URL.
+  async buildEnd({ reactRouterConfig }) {
+    const client = join(reactRouterConfig.buildDirectory, "client");
+    renameSync(join(client, "__spa-fallback.html"), join(client, "404.html"));
+  },
 } satisfies Config;

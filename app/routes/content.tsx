@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import { getPage, getPost } from "~/lib/content";
 import { shortDate } from "~/lib/format";
 import { Prose } from "~/components/Prose";
+import { NotFound } from "~/components/NotFound";
 import { PAGE_ICONS, SITE } from "~/lib/site";
 
 export const meta: MetaFunction = ({ location }) => {
@@ -20,25 +21,6 @@ export const meta: MetaFunction = ({ location }) => {
     { property: "og:type", content: post ? "article" : "website" },
   ];
 };
-
-function NotFound() {
-  return (
-    <main id="main" className="container section text-center">
-      <p className="kicker" style={{ color: "var(--red)" }}>
-        404
-      </p>
-      <h1>Page not found</h1>
-      <p className="muted">
-        That page doesn't exist or has moved. It may have lived on the old site.
-      </p>
-      <p>
-        <Link className="btn btn-primary" to="/">
-          Back home
-        </Link>
-      </p>
-    </main>
-  );
-}
 
 export default function Content() {
   const { pathname } = useLocation();

@@ -87,7 +87,9 @@ export default function Home() {
                 <Slot k="photosHeading" />
               </h2>
             </div>
-            <div className="photo-strip">
+            {/* Photos listed in content/config/photos.yaml, not build-optimised
+                (see data-content-images in scripts/check-build.ts). */}
+            <div className="photo-strip" data-content-images>
               {CHAPTER_PHOTOS.map((p) => (
                 <figure key={p.src}>
                   <img src={p.src} alt={p.alt} loading="lazy" />

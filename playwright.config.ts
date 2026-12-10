@@ -3,6 +3,10 @@ import { defineConfig, devices } from "@playwright/test";
 /** The editor SPA's dev server (see editor/vite.config.ts). */
 export const EDITOR_URL = "http://localhost:9998";
 
+/** The built site served as Cloudflare serves it (`bun run preview`). */
+const HOSTING_URL = "http://localhost:9997";
+const hosting = /hosting\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
@@ -34,14 +38,24 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
+      testIgnore: hosting,
     },
     {
       name: "firefox",
       use: { ...devices["Desktop Firefox"] },
+      testIgnore: hosting,
     },
     {
       name: "webkit",
       use: { ...devices["Desktop Safari"] },
+      testIgnore: hosting,
+    },
+    // Status codes, headers and the 404 shell from the built site as
+    // Cloudflare serves it.
+    {
+      name: "hosting",
+      testMatch: hosting,
+      use: { ...devices["Desktop Chrome"], baseURL: HOSTING_URL },
     },
   ],
   webServer: [
@@ -60,6 +74,14 @@ export default defineConfig({
       url: EDITOR_URL,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
+    },
+    {
+      // A full build (content, prerender, images), then `wrangler dev`. The
+      // port is set in wrangler.jsonc.
+      command: "bun run build && bun run preview",
+      url: HOSTING_URL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 600_000,
     },
   ],
 });

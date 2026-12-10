@@ -11,11 +11,27 @@
   // no account_id wrangler picks one — which is how a deploy silently lands in
   // the wrong place. This is the DSA test account.
   "account_id": "4ce5029d216dd48d4516b29665d12e5a",
-  "compatibility_date": "2026-07-01",
+  "compatibility_date": "2026-12-09",
   "assets": {
     "directory": "./build/client",
-    // Unknown paths fall back to the SPA shell so client-side routing can
-    // render the right page or our 404 (all real routes are prerendered).
-    "not_found_handling": "single-page-application",
+    // Paths that aren't files get build/client/404.html (the SPA shell) with a
+    // 404 status. The shell renders the right route client-side: an event date
+    // past the prerendered window, or the not-found page. See
+    // react-router.config.ts.
+    "not_found_handling": "404-page",
+    // html_handling stays at its default, "auto-trailing-slash": the legacy
+    // WordPress URLs this site keeps end in a slash (/join/, /event/<slug>/).
   },
+  // Production is on workers.dev until the chapter's domain is set up, and
+  // every branch gets a Preview URL there, which the editor links to. Say so
+  // explicitly, so turning workers_dev off for a custom domain can't take the
+  // previews with it.
+  "workers_dev": true,
+  "preview_urls": true,
+  // Settings for `wrangler preview` (a Workers Builds preview command). Empty:
+  // previews serve the same assets as production.
+  "previews": {},
+  // `bun run preview`, which the `hosting` Playwright project runs against.
+  // The site's ports are 999x: dev 9999, editor 9998.
+  "dev": { "ip": "0.0.0.0", "port": 9997 },
 }
