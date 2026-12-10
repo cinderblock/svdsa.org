@@ -1,16 +1,13 @@
 import { Link, NavLink } from "react-router";
 import { EXTERNAL, NAV } from "~/lib/site";
+import { Picture } from "~/components/Picture";
+// Shown at 34 px: 1x, 2x and 3x screens.
+import brandMark from "~/images/brand-mark.png?w=34;68;102&picture";
 
 function Brand() {
   return (
     <Link to="/" className="brand" aria-label="Silicon Valley DSA — home">
-      <img
-        className="brand__mark"
-        src="/favicon-192.png"
-        alt=""
-        width={34}
-        height={34}
-      />
+      <Picture className="brand__mark" src={brandMark} alt="" sizes="34px" />
       <span className="brand__name">
         <span>
           <b>Silicon Valley</b>
