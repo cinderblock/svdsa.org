@@ -174,14 +174,15 @@ Router + Vite + Bun, prerendered static).
 - [x] Checks on the final tree: `fmt:check`, `typecheck` and `build` (sentinel
       and locally), `editor:build` (sentinel), `wrangler deploy --dry-run`,
       and Playwright chromium + hosting locally: 218/218 passed.
-- [ ] **Current:** push, on Cameron's OK (`red` deploys production; this
-      branch only gets a preview).
+- [x] Merged into `red` on Cameron's "merge now" (fast-forward to `0eee8b3`,
+      2026-12-10 1:46 PM PST (21:46Z)). CI passed; Workers Builds deployed.
+      Probed production (`site.cameron-test-svdsa.workers.dev`, test account):
+      `/` 200 with the CSP and other headers, unknown paths 404 with "Page not
+      found", `/join` 307 → `/join/` 200, `/_headers` 404, logo served as AVIF.
 
 ## Open questions
 
-1. Push `ssg-base-update` for a Workers Builds preview, then merge into `red`?
-   Recommended: push the branch, check its preview URL (unknown path → 404 page,
-   a far-future event date → its event, headers), then merge.
+None.
 
 ## Things not to do
 
