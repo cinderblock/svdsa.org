@@ -183,14 +183,14 @@ Router + Vite + Bun, prerendered static).
       Probed production (`site.cameron-test-svdsa.workers.dev`, test account):
       `/` 200 with the CSP and other headers, unknown paths 404 with "Page not
       found", `/join` 307 → `/join/` 200, `/_headers` 404, logo served as AVIF.
-- [ ] **Current:** drop the immutable `/assets/*` cache (ssg-base `18c40d7`)
-      and take its revalidation test. Push to `red` waits on Cameron's OK.
+- [x] Dropped the immutable `/assets/*` cache (ssg-base `18c40d7`) and took
+      its revalidation test (`d09aab7`). CI passed (217 tests); pushed to
+      `red` on Cameron's OK, 2026-12-10 3:23 PM PST (23:23Z). Production now
+      answers a missing asset with 404 and `max-age=0, must-revalidate`.
 
 ## Open questions
 
-1. Push the immutable-cache fix to `red` (deploys production)? Recommended:
-   yes; until then, a 404 for an asset right after a deploy is cached for a
-   year.
+None.
 
 ## Things not to do
 
