@@ -12,17 +12,13 @@
 #     to:   /new-address/     where it goes now
 #     why:  renamed 2026-08   optional note, for whoever reads this in a year
 #
-# Category listings under /events/category/ are not here: they are generated
-# from the `wp:` field in event-categories.yaml, ahead of these rules.
+# The Events Calendar's URLs under /events are not here: scripts/redirects.ts
+# generates them, categories from the `wp:` field in event-categories.yaml.
+# No two rules may match the same URL; the build fails if they do.
 #
 # Keep explanations in `why:`, not in comments inside the list: the editor
 # rewrites the list when it appends a rename, and comments there would be lost.
 redirects:
-  - from: /events
-    to: /calendar
-    why: The Events Calendar's archive and its list/month/day views are /calendar now
-  - from: /events/*
-    to: /calendar
   - from: /feed
     to: /blog
     why: WordPress feeds have no static equivalent

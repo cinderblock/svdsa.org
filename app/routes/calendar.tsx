@@ -74,10 +74,8 @@ export default function Calendar() {
 
   // One category, from the PATH: /calendar/category/<slug>/. This is where
   // the old WordPress category listings (/events/category/sv-dsa/labor/list/,
-  // linked from every group's page) 301 to. A path rather than ?category=,
-  // because Cloudflare's production redirects drop a query string written
-  // into the destination (wrangler dev keeps it, so only production showed
-  // it) — and a path can be prerendered, so a reader without JS gets the
+  // linked from every group's page) 301 to. A path rather than ?category=
+  // because a path can be prerendered, so a reader without JS gets the
   // filtered list too.
   const { slug: categoryParam } = useParams();
   const category = categoryParam

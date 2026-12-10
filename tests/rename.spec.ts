@@ -11,7 +11,7 @@ import { InvalidNewItem, planRename } from "../editor/src/content/newItem";
 import { categorySlug } from "../app/lib/eventFacets";
 import {
   BadRedirect,
-  categoryRedirects,
+  eventsCalendarRedirects,
   renderRedirects,
 } from "../scripts/redirects";
 
@@ -148,11 +148,11 @@ test.describe("renderRedirects", () => {
 });
 
 /**
- * The Events Calendar's category listings. Every group page links one, so
+ * The Events Calendar's URLs. Every group page links a category listing, so
  * these are the most-linked old addresses on the site.
  */
-test.describe("categoryRedirects", () => {
-  const rules = categoryRedirects(
+test.describe("eventsCalendarRedirects", () => {
+  const rules = eventsCalendarRedirects(
     [
       { label: "SV DSA", wp: "sv-dsa" },
       { label: "WG - Labor", wp: "sv-dsa/labor" },
@@ -160,28 +160,43 @@ test.describe("categoryRedirects", () => {
     ],
     categorySlug,
   );
+  const to = (from: string) => rules.find((r) => r.from === from)?.to;
 
-  test("send a category's listing, and everything under it, to the filtered calendar", () => {
-    expect(rules).toContainEqual({
-      from: "/events/category/sv-dsa/labor",
-      to: "/calendar/category/wg-labor/",
-    });
-    expect(rules).toContainEqual({
-      from: "/events/category/sv-dsa/labor/*",
-      to: "/calendar/category/wg-labor/",
-    });
+  test("send a category's listing, and everything under it, to its calendar page", () => {
+    for (const from of [
+      "/events/category/sv-dsa/labor",
+      "/events/category/sv-dsa/labor/",
+      "/events/category/sv-dsa/labor/*",
+    ])
+      expect(to(from)).toBe("/calendar/category/wg-labor/");
     expect(rules.some((r) => r.to.includes("finance"))).toBe(false);
   });
 
-  test("put a child before its parent, whose splat would otherwise win", () => {
-    // Cloudflare applies the first matching rule.
-    const froms = rules.map((r) => r.from);
-    expect(froms.indexOf("/events/category/sv-dsa/labor/*")).toBeLessThan(
-      froms.indexOf("/events/category/sv-dsa/*"),
+  test("give a parent category its views, not a splat that would cover its children", () => {
+    expect(to("/events/category/sv-dsa/*")).toBeUndefined();
+    expect(to("/events/category/sv-dsa/list/*")).toBe(
+      "/calendar/category/sv-dsa/",
     );
   });
 
-  test("pass the generator's own checks", () => {
+  test("send the archive views to the calendar, without a catch-all /events/*", () => {
+    expect(to("/events")).toBe("/calendar");
+    expect(to("/events/month")).toBe("/calendar");
+    expect(to("/events/list/*")).toBe("/calendar");
+    expect(to("/events/*")).toBeUndefined();
+  });
+
+  test("pass the generator's own checks, including no overlaps", () => {
     expect(() => renderRedirects(rules)).not.toThrow();
   });
+});
+
+test("renderRedirects refuses rules that can both match one URL", () => {
+  // Production ignored file order between these: /events/* won every time.
+  expect(() =>
+    renderRedirects([
+      { from: "/events/category/x/*", to: "/calendar/category/x/" },
+      { from: "/events/*", to: "/calendar" },
+    ]),
+  ).toThrow(/overlaps \/events\/\*/);
 });

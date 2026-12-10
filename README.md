@@ -102,9 +102,16 @@ The Events Calendar's per-category listings (`/events/category/sv-dsa/labor/list
 and everything else under a category) are generated rather than listed: each
 category in `event-categories.yaml` carries its WordPress path as `wp:`, and its
 old URLs 301 to `/calendar/category/<slug>/`, a prerendered calendar of just that
-category. (A path, not `?category=`: Cloudflare's production router drops a
-query string written into a destination, though `wrangler dev` keeps it.) Every group page links one of
-these, so they're the most-linked old addresses on the site.
+category, which works without JS. Every group page links one of these, so
+they're the most-linked old addresses on the site.
+
+**No two redirect rules may match the same URL and disagree.** Cloudflare's
+docs say the first matching rule wins, and `wrangler dev` agrees, but
+production let a catch-all `/events/*` beat every more specific rule under it,
+whatever the order. So The Events Calendar's archive is spelled out view by
+view (`/events/list/…`, `/events/month/…`), and `renderRedirects` fails the
+build on an overlap. `wrangler dev` is not evidence for redirect behaviour:
+probe production.
 
 `scripts/redirects.ts` **fails the build** rather than shipping a rule that
 can't work: a relative path (silently never matches), a self-redirect, a

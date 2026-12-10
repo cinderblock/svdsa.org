@@ -19,35 +19,69 @@ export interface RedirectRule {
 
 export class BadRedirect extends Error {}
 
+type Rule = Required<Pick<RedirectRule, "from" | "to">>;
+
+/** The Events Calendar's archive views, each answered at /events/<view>/… */
+const TEC_VIEWS = [
+  "list",
+  "month",
+  "week",
+  "day",
+  "today",
+  "photo",
+  "map",
+  "summary",
+  "page",
+  "feed",
+];
+
+/** `base`, `base/`, and everything under it. */
+const under = (base: string, to: string): Rule[] => [
+  { from: base, to },
+  { from: `${base}/`, to },
+  { from: `${base}/*`, to },
+];
+
 /**
- * 301s for The Events Calendar's per-category listings.
+ * 301s for every URL The Events Calendar answered under /events.
  *
  * Every working-group and committee page links its "Upcoming Events" to
  * `/events/category/sv-dsa/<slug>/list/`, and WordPress also answered `/month/`,
- * `/week/`, feeds and paging under the same prefix. Each lands on the calendar
- * filtered to that category. Derived from the `wp:` field in
- * event-categories.yaml, so a category added there brings its old URLs along.
+ * `/week/`, feeds and paging under the same prefix. Each category lands on its
+ * own calendar page; everything else under /events lands on /calendar.
+ * Categories come from the `wp:` field in event-categories.yaml, so a category
+ * added there brings its old URLs along.
  *
- * Most specific first: Cloudflare applies the first matching rule, and the
- * parent `sv-dsa` category's splat would otherwise swallow all its children.
+ * No two rules may match the same URL (renderRedirects enforces it). A
+ * catch-all `/events/*` below the category rules worked in `wrangler dev` but
+ * not in production, where it won over every more specific rule regardless of
+ * file order — so the archive is spelled out view by view, and a category
+ * that is another's parent (`sv-dsa`) gets its views rather than a splat.
  */
-export function categoryRedirects(
+export function eventsCalendarRedirects(
   categories: { label: string; wp?: string }[],
   slugOf: (label: string) => string,
-): Required<Pick<RedirectRule, "from" | "to">>[] {
-  return categories
+): Rule[] {
+  const archive: Rule[] = [
+    { from: "/events", to: "/calendar" },
+    { from: "/events/", to: "/calendar" },
+    ...TEC_VIEWS.flatMap((v) => under(`/events/${v}`, "/calendar")),
+  ];
+  const wps = categories.flatMap((c) => (c.wp ? [c.wp] : []));
+  const isParent = (wp: string) => wps.some((o) => o.startsWith(`${wp}/`));
+  const perCategory = categories
     .filter((c) => c.wp)
-    .sort((a, b) => b.wp!.split("/").length - a.wp!.split("/").length)
     .flatMap((c) => {
-      const from = `/events/category/${c.wp}`;
-      // A path, not ?category=: Cloudflare's production router drops a query
-      // string written into a destination (wrangler dev keeps it).
+      const base = `/events/category/${c.wp}`;
       const to = `/calendar/category/${slugOf(c.label)}/`;
+      if (!isParent(c.wp!)) return under(base, to);
       return [
-        { from, to },
-        { from: `${from}/*`, to },
+        { from: base, to },
+        { from: `${base}/`, to },
+        ...TEC_VIEWS.flatMap((v) => under(`${base}/${v}`, to)),
       ];
     });
+  return [...archive, ...perCategory];
 }
 
 export function renderRedirects(rules: RedirectRule[]): string {
@@ -68,6 +102,24 @@ export function renderRedirects(rules: RedirectRule[]): string {
     froms.add(from);
     if (r.why) lines.push(`# ${r.why}`);
     lines.push(`${from} ${to} 301`);
+  }
+
+  // Overlapping rules that disagree. Cloudflare's docs say first match wins,
+  // and wrangler dev agrees, but production let `/events/*` beat every more
+  // specific rule under it whatever the order. Two rules that can match the
+  // same URL must therefore send it to the same place.
+  const target = new Map(
+    rules.map((r) => [(r.from ?? "").trim(), (r.to ?? "").trim()]),
+  );
+  for (const [splat, splatTo] of target) {
+    if (!splat.endsWith("/*")) continue;
+    const prefix = splat.slice(0, -1);
+    for (const [from, to] of target)
+      if (from !== splat && from.startsWith(prefix) && to !== splatTo)
+        throw new BadRedirect(
+          `${from} → ${to} overlaps ${splat} → ${splatTo}, and production ` +
+            `doesn't honour rule order — make them disjoint`,
+        );
   }
 
   // A target that is itself a redirect source costs readers two hops and can

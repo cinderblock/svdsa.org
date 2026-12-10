@@ -30,7 +30,7 @@ import { occurrences, type Recurrence } from "../app/lib/recurrence";
 import { icalendar, utcStamp, type IcsEvent } from "./ics";
 import { renderMarkdown } from "./render-markdown";
 import {
-  categoryRedirects,
+  eventsCalendarRedirects,
   renderRedirects,
   type RedirectRule,
 } from "./redirects";
@@ -637,10 +637,8 @@ let redirectCount = 0;
   const vocab = (await readConfig("event-categories")) as {
     categories: { label: string; wp?: string }[];
   };
-  // Category rules first: they are more specific than the yaml's catch-all
-  // `/events/*`, and Cloudflare stops at the first match.
   const rules = [
-    ...categoryRedirects(vocab.categories, categorySlug),
+    ...eventsCalendarRedirects(vocab.categories, categorySlug),
     ...(cfg.redirects ?? []),
   ];
   try {

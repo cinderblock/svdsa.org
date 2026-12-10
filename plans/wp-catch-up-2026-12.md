@@ -91,15 +91,18 @@ WebPress importer's recurrence gap (`plans/calendar-recurrence-restore.md` §
   `public/_redirects` with one generated from an empty `redirects.yaml`, so
   `/events`, `/events/*`, `/feed*` had been 404s since 2026-08-09. Restored in
   `redirects.yaml`.
-- **Cloudflare production drops a query string written into a redirect
-  destination** and passes the request's own query instead:
-  `/events/category/sv-dsa/labor/list/` answered `301 Location: /calendar`
-  in production while `wrangler dev` answered `/calendar?category=wg-labor`.
-  So the targets are paths, `/calendar/category/<slug>/`, prerendered. Probe
-  production, not just `wrangler dev`, for anything redirect-shaped.
-- Category redirects must precede `/events/*` and children precede the
-  `sv-dsa` parent: Cloudflare stops at the first match. `categoryRedirects`
-  sorts by depth; build-content puts them ahead of the yaml rules.
+- **Production does not honour `_redirects` order between overlapping
+  rules.** With every category rule above `/events/*`, production still sent
+  `/events/category/sv-dsa/labor/list/` (and even the exact static
+  `/events/category/external`) to `/calendar`; `wrangler dev` 4.166 and 4.172
+  both sent them to the category, as the docs promise. Commit `49a2e2c` first
+  blamed query strings in the destination — wrong; the catch-all was winning.
+  Fix: no catch-all, every Events Calendar view spelled out, the parent
+  `sv-dsa` category gets views not a splat, and `renderRedirects` fails the
+  build on overlapping rules with different targets. Probe production, not
+  `wrangler dev`, for anything redirect-shaped.
+- Category targets are paths, `/calendar/category/<slug>/`, prerendered, so
+  a reader without JS gets the filtered list.
 - WebKit in the dev server re-renders a `setSearchParams` navigation 6–7 s
   later under load, so a 5 s assertion looked like "WebKit ignores the
   navigation". It doesn't; give it the suite's usual 15 s.
