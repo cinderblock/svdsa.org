@@ -373,9 +373,12 @@ WordPress URLs this site preserves end in a slash, so `/join` redirects to
 
 ### Headers
 
-`public/_headers` sets security headers on every page and a year-long
-`immutable` cache for `/assets/` (Vite names those files by content hash).
-Workers static assets reads it from the build and doesn't serve it. The
+`public/_headers` sets security headers on every page. Workers static assets
+reads it from the build and doesn't serve it. Don't add a year-long
+`immutable` cache for `/assets/`: a `_headers` rule also applies to the 404
+for a missing file there, which a page can hit just after a deploy, and the
+browser would keep that 404. The default (`max-age=0, must-revalidate` with an
+ETag) costs one 304 per asset per visit instead. The
 `Content-Security-Policy` has no `script-src`: React Router writes inline
 scripts into each page, and migrated content embeds third-party scripts.
 

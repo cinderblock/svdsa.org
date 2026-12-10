@@ -116,10 +116,14 @@ Router + Vite + Bun, prerendered static).
   `same-origin`: the Zeffy and Action Network embeds may open payment or
   sign-in windows that need their opener. No `script-src`: inline React Router
   scripts, and content embeds third-party scripts.
+  The year-long `immutable` cache for `/assets/*` was adopted, then dropped
+  with ssg-base `18c40d7`: a `_headers` rule also covers the 404 for a missing
+  asset, which a page can hit just after a deploy, and the browser would keep
+  that 404. Assets now use the default (`max-age=0, must-revalidate`, ETag).
 - **`bun run preview` = `wrangler dev` — adopted**; the old `cf:dev` script
   (the same thing) is gone, and the old `vite preview` one replaced.
 - **`hosting` Playwright project — adopted and extended.** Besides the
-  template's checks (headers, 404, immutable assets, `.html` redirect,
+  template's checks (headers, 404, asset revalidation, `.html` redirect,
   `_headers` not served), it checks the trailing-slash redirect and, in a
   browser, that an unknown path renders "Page not found" and a beyond-window
   event date renders its event. Its web server is `bun run build && bun run
@@ -179,10 +183,14 @@ Router + Vite + Bun, prerendered static).
       Probed production (`site.cameron-test-svdsa.workers.dev`, test account):
       `/` 200 with the CSP and other headers, unknown paths 404 with "Page not
       found", `/join` 307 → `/join/` 200, `/_headers` 404, logo served as AVIF.
+- [ ] **Current:** drop the immutable `/assets/*` cache (ssg-base `18c40d7`)
+      and take its revalidation test. Push to `red` waits on Cameron's OK.
 
 ## Open questions
 
-None.
+1. Push the immutable-cache fix to `red` (deploys production)? Recommended:
+   yes; until then, a 404 for an asset right after a deploy is cached for a
+   year.
 
 ## Things not to do
 
