@@ -1,0 +1,116 @@
+# Catch up with what the live WordPress site added since the import
+
+## Goal
+
+The live site (https://siliconvalleydsa.org) kept evolving after our content
+snapshot (REST pull 2026-07-20, WXR import 2026-08-10). Bring its new features
+and structure into the rebuild, keeping the three things the rebuild offers
+(core, design, tech) separable.
+
+## Environment
+
+- Live survey done 2026-12-10 against the public REST API and rendered HTML
+  (`/wp-json/wp/v2/{pages,posts}`, `/wp-json/tribe/events/v1/{events,categories}`).
+  Scratch copies under `$TEMP/svdsa-live/`, scripts under `$TEMP/svdsa-scripts/`
+  (throwaway; re-run rather than trust).
+- Content re-sync goes through WebPress `scripts/import-wxr.ts` against a fresh
+  WXR export, merged in, never landed by replacing `content/` (README §
+  "Importing from WordPress"; `plans/calendar-recurrence-restore.md`).
+
+## What changed on the live site (measured 2026-12-10)
+
+Features and structure:
+
+1. **Menu restructure.** Electoral moved from committees to working groups.
+   Ecosocialist, Healthcare and Socialist Feminist dropped from the menu (pages
+   still exist). Two new committees: 📔 Agenda & Meeting Planning
+   (`/agenda-meeting-planning/`) and ⚖️ Bylaws (`/cmte-bylaws/`).
+2. **Emoji now in page titles** — the chapter's own picks, resolving the
+   "guessed emoji" TODO for Electoral 🗳️, Liberation and Justice ✊🏾, Social
+   🫱🏽‍🫲🏼. Ecosocialist/Healthcare/Socialist Feminist stay guessed (off-menu).
+3. **Event categories renamed and extended**: "Committee - X" → "Cmte - X" with
+   emoji prefixes; new: Cmte - Bylaws, Cmte - Agenda & Meeting Planning,
+   🎯 Priority Campaign. 22 categories live vs our 23-entry vocabulary.
+4. **Socials**: Instagram handle `siliconvalleydsa` (was `silicon_valley_dsa`),
+   Linktree `siliconvalleydsa`, YouTube, email button; Twitter gone from footer.
+5. **Home page**: a "2026 Voters' Guide" button under the intro, and an
+   **Instagram feed** (Smash Balloon plugin, `sbc/v1`, 8 latest posts).
+6. **Group pages** all carry an "Upcoming Events" section that is a bare link to
+   `/events/category/sv-dsa/<cat>/list/` (13 distinct links already in our
+   content). Those are **dead on our site** today.
+7. Calendar: TEC Pro with List/Month/Week/**Day**; subscribe menu offers Google,
+   iCalendar, Outlook 365, Outlook Live, .ics export. Cancellations are title
+   text only (`[CANCELED]`), no structured status.
+
+Content (needs a re-import, not hand edits):
+
+- Posts: 2 new (2026-09-26 "The San Jose Execution", 2026-12-06 "SVDSA
+  Statement on Peanuts Deluxe Cafe"). 8 "edited" 2026-12-09 are only WP adding
+  `wp-block-paragraph` classes.
+- Pages: 2 new (above), ~20 edited; big rewrites on labor, political-education,
+  international-solidarity, electoral, housing, contact, community-safety.
+- Events: of 750 live records since 2026-07-01, ~400 unmatched in `content/`:
+  ~90 one-offs plus new recurring series (South Bay Banner for Palestine,
+  Anti-ICE Priority Campaign Meeting, SJPJC Garden Day, a new San José Free
+  Store series, Comms working sessions, Agenda & Meeting Planning monthly).
+
+## Decisions already made (don't re-ask)
+
+- Follow the live site's information architecture (menu placement, emoji).
+- Keep our category labels ("Committee - X", no emoji in the label): emoji come
+  from `navigation.yaml`, and `matchesFacet` keys off "committee". The
+  re-import maps live names onto ours.
+- Old category-list URLs keep working via 301s in `redirects.yaml`.
+
+## Plan
+
+Bucket A — faithful ports, config-level (doing now):
+
+1. [x] `navigation.yaml`: Electoral → working groups; drop the three off-menu
+       groups; add the two committees; adopt the chapter's emoji.
+2. [x] `content/pages/{agenda-meeting-planning,cmte-bylaws}.md` from live text.
+3. [x] `event-categories.yaml`: Agenda & Meeting Planning, Bylaws, Priority
+       Campaign.
+4. [x] `socials.yaml`: handles, drop Twitter.
+5. [x] Calendar `?category=<slug>` filter, and 301s from
+       `/events/category/sv-dsa/<cat>/list/` to it.
+6. [x] Close the emoji / Electoral items in TODO.md.
+
+Bucket B — new UI surfaces (need Cameron's yes): Instagram feed, Voters' Guide
+hero button, Day view, Outlook subscribe links, a rendered upcoming-events list
+on group pages.
+
+Bucket C — content re-sync: fresh WXR export (WP admin, Cameron), then the
+WebPress importer's recurrence gap (`plans/calendar-recurrence-restore.md` §
+"The importer needs a recurrence feature") plus a live→our category alias map.
+
+## Findings / gotchas
+
+- **The generated `_redirects` had silently dropped the WordPress rules.**
+  Commit `4149004` (editor renames) replaced the hand-written
+  `public/_redirects` with one generated from an empty `redirects.yaml`, so
+  `/events`, `/events/*`, `/feed*` had been 404s since 2026-08-09. Restored in
+  `redirects.yaml`.
+- Category redirects must precede `/events/*` and children precede the
+  `sv-dsa` parent: Cloudflare stops at the first match. `categoryRedirects`
+  sorts by depth; build-content puts them ahead of the yaml rules.
+- WebKit in the dev server re-renders a `setSearchParams` navigation 6–7 s
+  later under load, so a 5 s assertion looked like "WebKit ignores the
+  navigation". It doesn't; give it the suite's usual 15 s.
+
+- Both `linktr.ee/silicon_valley_dsa` and `linktr.ee/siliconvalleydsa` answer
+  200; the live site links the latter everywhere.
+
+## Open questions
+
+1. Instagram feed: recommend **not** auto-pulling (photo-consent rule in
+   CLAUDE.md, and Meta's API needs a chapter-owned app + token). Link out
+   instead, unless the chapter wants it.
+2. Who exports the WXR, and when.
+
+## Things not to do
+
+- Don't hand-copy the ~20 edited pages; that is the importer's job and a hand
+  copy would be overwritten or diverge.
+- Don't adopt the "Cmte - X" emoji labels as category names (breaks facet
+  matching and every per-category feed URL).

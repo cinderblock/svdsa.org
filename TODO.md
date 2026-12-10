@@ -41,11 +41,13 @@ Nothing here can be finished by a code change alone.
       editor shows a red banner until then.
       → `editor/src/access.ts` header comment; `editor/README.md` § "Open, and
       needs the chapter"
-- [ ] **Working-group emoji were guessed.** Ecosocialist, Healthcare and
-      Socialist Feminist weren't in the chapter's list, so placeholders shipped.
-      Electoral is described by the chapter as a working group but sits under
-      committees in `navigation.yaml`. → `plans/svdsa-editor-rich-ui.md`
-      § "Open for the chapter"
+- [ ] **The live WordPress site kept changing after our import.** Menu,
+      emoji, socials and the old category-listing URLs are caught up; the
+      content itself (2 posts, 2 pages, ~20 page edits, ~100 events and several
+      new recurring series since August) needs a fresh WXR export from WP
+      admin, and the importer's recurrence gap closed first. Instagram feed,
+      Voters' Guide hero button, Day view and Outlook links await a decision.
+      → `plans/wp-catch-up-2026-12.md`
 - [ ] **There is no general contact form**, only an email address. The thing
       that looked like one was the HGO Grievance Form. If the chapter wants a
       contact form, it needs creating. → same section
@@ -135,6 +137,7 @@ Nothing here can be finished by a code change alone.
 | `plans/calendar-recurrence-restore.md`   | Recovering the rules the WXR re-import dropped        |
 | `plans/i18n.md`                          | Multilingual site (not started)                       |
 | `plans/ssg-base-update.md`               | What was taken from ssg-base, and what wasn't         |
+| `plans/wp-catch-up-2026-12.md`           | What the live WordPress site added since the import   |
 
 Each plan doc carries its own **Things not to do** section — traps already paid
 for. Read the one for your area before starting; that's where the negative

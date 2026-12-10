@@ -8,7 +8,12 @@
 
 import { test, expect } from "@playwright/test";
 import { InvalidNewItem, planRename } from "../editor/src/content/newItem";
-import { BadRedirect, renderRedirects } from "../scripts/redirects";
+import { categorySlug } from "../app/lib/eventFacets";
+import {
+  BadRedirect,
+  categoryRedirects,
+  renderRedirects,
+} from "../scripts/redirects";
 
 test.describe("planRename", () => {
   test("a page keeps its nesting unless asked to move", () => {
@@ -139,5 +144,44 @@ test.describe("renderRedirects", () => {
 
   test("is empty when there are no rules", () => {
     expect(renderRedirects([])).toBe("");
+  });
+});
+
+/**
+ * The Events Calendar's category listings. Every group page links one, so
+ * these are the most-linked old addresses on the site.
+ */
+test.describe("categoryRedirects", () => {
+  const rules = categoryRedirects(
+    [
+      { label: "SV DSA", wp: "sv-dsa" },
+      { label: "WG - Labor", wp: "sv-dsa/labor" },
+      { label: "Committee - Finance" }, // never had a WordPress category
+    ],
+    categorySlug,
+  );
+
+  test("send a category's listing, and everything under it, to the filtered calendar", () => {
+    expect(rules).toContainEqual({
+      from: "/events/category/sv-dsa/labor",
+      to: "/calendar?category=wg-labor",
+    });
+    expect(rules).toContainEqual({
+      from: "/events/category/sv-dsa/labor/*",
+      to: "/calendar?category=wg-labor",
+    });
+    expect(rules.some((r) => r.to.includes("finance"))).toBe(false);
+  });
+
+  test("put a child before its parent, whose splat would otherwise win", () => {
+    // Cloudflare applies the first matching rule.
+    const froms = rules.map((r) => r.from);
+    expect(froms.indexOf("/events/category/sv-dsa/labor/*")).toBeLessThan(
+      froms.indexOf("/events/category/sv-dsa/*"),
+    );
+  });
+
+  test("pass the generator's own checks", () => {
+    expect(() => renderRedirects(rules)).not.toThrow();
   });
 });

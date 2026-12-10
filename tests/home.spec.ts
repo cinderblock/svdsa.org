@@ -269,6 +269,47 @@ test.describe("Calendar subscription feeds", () => {
     );
   });
 
+  test("?category= narrows the calendar to one category, and its feed", async ({
+    page,
+    request,
+  }) => {
+    // Where the old WordPress listings (/events/category/sv-dsa/labor/list/)
+    // land, so a group page's "Upcoming Events" link still means something.
+    await page.goto("/calendar?category=committee-social");
+    const chip = page.getByRole("button", {
+      name: /Showing only Committee - Social/,
+    });
+    await expect(chip).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.getByRole("link", { name: "Download .ics" }),
+    ).toHaveAttribute("href", "/calendar/category/committee-social.ics");
+    expect(
+      (await request.get("/calendar/category/committee-social.ics")).ok(),
+    ).toBe(true);
+
+    // Hydration barrier (see above): the dev server renders the chip before
+    // React owns it, and a click before then is dropped.
+    await expect(page.getByRole("link", { name: "Subscribe" })).toHaveAttribute(
+      "href",
+      /^webcal:\/\/.+\/calendar\/category\/committee-social\.ics$/,
+      { timeout: 15_000 },
+    );
+    await chip.click();
+    await expect(chip).toHaveCount(0, { timeout: 15_000 });
+    await expect(page).not.toHaveURL(/category=/);
+  });
+
+  test("an unknown ?category= says so rather than showing nothing", async ({
+    page,
+  }) => {
+    await page.goto("/calendar?category=no-such-group");
+    await expect(
+      page.getByText(/no event category “no-such-group”/),
+    ).toBeVisible({
+      timeout: 15_000,
+    });
+  });
+
   test("event page links to a single-event .ics that exists", async ({
     page,
     request,

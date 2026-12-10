@@ -4,11 +4,17 @@ import { Link, useSearchParams } from "react-router";
 import { MonthView, WeekView } from "~/components/CalendarViews";
 import { EventCard } from "~/components/EventCard";
 import { expandEvents, upcomingEvents } from "~/lib/data";
-import { FACETS, matchesFacet, type FacetKey } from "~/lib/eventFacets";
+import {
+  categorySlug,
+  FACETS,
+  matchesFacet,
+  type FacetKey,
+} from "~/lib/eventFacets";
+import { categoryIcon } from "~/lib/eventStyle";
 import { dayNumber, monthOf, weekdayOf } from "~/lib/format";
 import { TimeZonePicker } from "~/components/TimeZonePicker";
 import { useNow } from "~/lib/useNow";
-import { SITE } from "~/lib/site";
+import { EVENT_CATEGORIES, SITE } from "~/lib/site";
 import { CALENDAR_LOOKBACK_DAYS, chapterDay, shiftDay } from "~/lib/today";
 
 export const meta: MetaFunction = () => [
@@ -35,6 +41,11 @@ function useOrigin(): string | null {
   return origin;
 }
 
+/** Category by its URL slug, for `?category=` ("wg-housing" → "WG - Housing"). */
+const CATEGORY_BY_SLUG = new Map(
+  EVENT_CATEGORIES.map((c) => [categorySlug(c.label), c.label]),
+);
+
 type ViewKey = "list" | "week" | "month";
 const VIEWS: { key: ViewKey; label: string }[] = [
   { key: "list", label: "List" },
@@ -59,6 +70,19 @@ export default function Calendar() {
     setParams(p, { replace: true, preventScrollReset: true });
   };
 
+  // One category, from the URL. This is what the old WordPress category
+  // listings (/events/category/sv-dsa/labor/list/, linked from every group's
+  // page) 301 to, so it has to survive being shared and bookmarked.
+  const categoryParam = params.get("category");
+  const category = categoryParam
+    ? (CATEGORY_BY_SLUG.get(categoryParam) ?? null)
+    : null;
+  const clearCategory = () => {
+    const p = new URLSearchParams(params);
+    p.delete("category");
+    setParams(p, { replace: true, preventScrollReset: true });
+  };
+
   // Recompute the whole list from the recurrence rules against the *client's*
   // clock: drops past events, and extends recurring series a year out — so the
   // calendar is right even if the site hasn't been rebuilt in months. Before
@@ -80,13 +104,18 @@ export default function Calendar() {
     return upcoming.filter(
       (e) =>
         matchesFacet(e, filter) &&
+        (!category || e.categories.includes(category)) &&
         (!needle || e.title.toLowerCase().includes(needle)),
     );
-  }, [upcoming, filter, q]);
+  }, [upcoming, filter, category, q]);
 
   // Subscription feed for whatever filter is active (search isn't part of it).
   const facet = FACETS.find((f) => f.key === filter) ?? FACETS[0];
-  const feedPath = `/calendar/${facet.slug}.ics`;
+  // A category is narrower than a facet, so its feed wins. build-content emits
+  // one for every category in the vocabulary, so this link can't 404.
+  const feedPath = category
+    ? `/calendar/category/${categorySlug(category)}.ics`
+    : `/calendar/${facet.slug}.ics`;
   const feedHttps = origin ? `${origin}${feedPath}` : null;
   const feedWebcal = feedHttps
     ? feedHttps.replace(/^https?:/, "webcal:")
@@ -164,7 +193,26 @@ export default function Calendar() {
               {f.label}
             </button>
           ))}
+          {category && (
+            <button
+              type="button"
+              aria-pressed="true"
+              aria-label={`Showing only ${category}. Show all categories`}
+              onClick={clearCategory}
+            >
+              {categoryIcon(category) && (
+                <span aria-hidden="true">{categoryIcon(category)} </span>
+              )}
+              {category} <span aria-hidden="true">✕</span>
+            </button>
+          )}
         </div>
+        {categoryParam && !category && (
+          <p className="muted">
+            There is no event category “{categoryParam}”, so this shows every
+            category.
+          </p>
+        )}
 
         <input
           type="search"
@@ -189,9 +237,11 @@ export default function Calendar() {
           <div>
             <strong>Subscribe to this calendar</strong>
             <p className="muted">
-              {facet.key === "all"
-                ? "All chapter events"
-                : `Only “${facet.label}”`}{" "}
+              {category
+                ? `Only “${category}”`
+                : facet.key === "all"
+                  ? "All chapter events"
+                  : `Only “${facet.label}”`}{" "}
               — updates automatically in your calendar app. Repeating meetings
               subscribe as real recurring events.
             </p>

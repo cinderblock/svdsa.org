@@ -64,10 +64,10 @@ genuinely relative internal links — the WordPress migration wrote the rest as
 "external" would have reported a clean bill of health. Treating same-host
 absolutes as internal turns up two real problems:
 
-| Finding              | Level | Count | What it is                                                                                                                |
-| -------------------- | ----- | ----- | ------------------------------------------------------------------------------------------------------------------------- |
-| `wordpress-asset`    | error | 58    | `/wp-content/uploads/…` images that **are broken in the current build** — 18 distinct files across 11 pages serve nothing |
-| `dead-internal-link` | warn  | 91    | `/events/` (the old WP calendar), `/donations/` (the site has `/donate/`), and pre-2025 events the migration didn't carry |
+| Finding              | Level | Count | What it is                                                                                                                                                                        |
+| -------------------- | ----- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wordpress-asset`    | error | 58    | `/wp-content/uploads/…` images that **are broken in the current build** — 18 distinct files across 11 pages serve nothing                                                         |
+| `dead-internal-link` | warn  | 91    | `/events/…` (the old WP calendar; these 301 now, but the checker doesn't read redirects), `/donations/` (the site has `/donate/`), and pre-2025 events the migration didn't carry |
 
 A dead link is a **warning**, because a draft may legitimately link to a page it
 adds in the same change and blocking a save on that teaches editors to distrust
@@ -97,6 +97,12 @@ meta-refresh, no 200-then-hop. Confirmed against `wrangler dev`:
 $ curl -sI http://127.0.0.1:8799/old-housing-page/
 HTTP 301   Location: /housing/
 ```
+
+The Events Calendar's per-category listings (`/events/category/sv-dsa/labor/list/`
+and everything else under a category) are generated rather than listed: each
+category in `event-categories.yaml` carries its WordPress path as `wp:`, and its
+old URLs 301 to `/calendar?category=<slug>`. Every group page links one of
+these, so they're the most-linked old addresses on the site.
 
 `scripts/redirects.ts` **fails the build** rather than shipping a rule that
 can't work: a relative path (silently never matches), a self-redirect, a
@@ -171,7 +177,9 @@ replacing the wholesale delete with a merge.
 through them, so there is no prev/next paging to hunt through (which also suits
 a phone). Month is a real `<table>` grid so screen readers get row/column
 semantics. The active view lives in the URL (`?view=week`) so it can be shared,
-and the facet filters and search apply to every view. See
+and the facet filters and search apply to every view. `?category=wg-housing`
+narrows to one category (shown as a removable chip, with that category's feed
+in the subscribe box); it's where the old WordPress category listings land. See
 `app/components/CalendarViews.tsx`.
 
 **Where the calendar opens, and how far back it goes.** The grids carry a

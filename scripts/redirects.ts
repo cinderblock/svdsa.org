@@ -19,6 +19,35 @@ export interface RedirectRule {
 
 export class BadRedirect extends Error {}
 
+/**
+ * 301s for The Events Calendar's per-category listings.
+ *
+ * Every working-group and committee page links its "Upcoming Events" to
+ * `/events/category/sv-dsa/<slug>/list/`, and WordPress also answered `/month/`,
+ * `/week/`, feeds and paging under the same prefix. Each lands on the calendar
+ * filtered to that category. Derived from the `wp:` field in
+ * event-categories.yaml, so a category added there brings its old URLs along.
+ *
+ * Most specific first: Cloudflare applies the first matching rule, and the
+ * parent `sv-dsa` category's splat would otherwise swallow all its children.
+ */
+export function categoryRedirects(
+  categories: { label: string; wp?: string }[],
+  slugOf: (label: string) => string,
+): Required<Pick<RedirectRule, "from" | "to">>[] {
+  return categories
+    .filter((c) => c.wp)
+    .sort((a, b) => b.wp!.split("/").length - a.wp!.split("/").length)
+    .flatMap((c) => {
+      const from = `/events/category/${c.wp}`;
+      const to = `/calendar?category=${slugOf(c.label)}`;
+      return [
+        { from, to },
+        { from: `${from}/*`, to },
+      ];
+    });
+}
+
 export function renderRedirects(rules: RedirectRule[]): string {
   const froms = new Set<string>();
   const lines: string[] = [];
@@ -52,6 +81,6 @@ export function renderRedirects(rules: RedirectRule[]): string {
   }
 
   return lines.length
-    ? `# Generated from content/config/redirects.yaml — do not edit.\n${lines.join("\n")}\n`
+    ? `# Generated from content/config/redirects.yaml and event-categories.yaml — do not edit.\n${lines.join("\n")}\n`
     : "";
 }

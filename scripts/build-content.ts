@@ -29,7 +29,11 @@ import { categorySlug, FACETS, matchesFacet } from "../app/lib/eventFacets";
 import { occurrences, type Recurrence } from "../app/lib/recurrence";
 import { icalendar, utcStamp, type IcsEvent } from "./ics";
 import { renderMarkdown } from "./render-markdown";
-import { renderRedirects, type RedirectRule } from "./redirects";
+import {
+  categoryRedirects,
+  renderRedirects,
+  type RedirectRule,
+} from "./redirects";
 import { CALENDAR_LOOKBACK_DAYS, chapterDay, shiftDay } from "../app/lib/today";
 
 const CONTENT = join(import.meta.dirname, "..", "content");
@@ -548,8 +552,17 @@ for (const facet of FACETS) {
 }
 
 // Per-category feeds — subscribe to just your working group / committee.
+// Every category in the vocabulary gets one, events or not: the calendar's
+// category filter links its feed, and a committee with nothing scheduled yet
+// is exactly when someone wants to subscribe for what comes next.
+const vocabulary = (
+  (await readConfig("event-categories")) as { categories: { label: string }[] }
+).categories.map((c) => c.label);
 const categories = [
-  ...new Set(feedEvents.flatMap((e) => e.ics.categories ?? [])),
+  ...new Set([
+    ...vocabulary,
+    ...feedEvents.flatMap((e) => e.ics.categories ?? []),
+  ]),
 ].sort();
 for (const cat of categories) {
   const list = feedEvents
@@ -621,11 +634,21 @@ let redirectCount = 0;
 // ---- _redirects -------------------------------------------------------------
 {
   const cfg = (await readConfig("redirects")) as { redirects?: RedirectRule[] };
-  const rules = cfg.redirects ?? [];
+  const vocab = (await readConfig("event-categories")) as {
+    categories: { label: string; wp?: string }[];
+  };
+  // Category rules first: they are more specific than the yaml's catch-all
+  // `/events/*`, and Cloudflare stops at the first match.
+  const rules = [
+    ...categoryRedirects(vocab.categories, categorySlug),
+    ...(cfg.redirects ?? []),
+  ];
   try {
     await writeFile(join(PUBLIC, "_redirects"), renderRedirects(rules));
   } catch (e) {
-    throw new Error(`redirects.yaml: ${(e as Error).message}`);
+    throw new Error(
+      `redirects.yaml / event-categories.yaml: ${(e as Error).message}`,
+    );
   }
   redirectCount = rules.length;
 }

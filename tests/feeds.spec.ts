@@ -14,6 +14,7 @@
 import { test, expect } from "@playwright/test";
 import ICAL from "ical.js";
 import { readFileSync, readdirSync } from "node:fs";
+import { categorySlug } from "../app/lib/eventFacets";
 import { occurrences } from "../app/lib/recurrence";
 
 const FEED_DIR = "public/calendar";
@@ -103,7 +104,7 @@ test("series with hand-adjusted schedules keep their exceptions", () => {
   }
 });
 
-test("all feeds parse and none are empty", () => {
+test("all feeds parse, and only a category nothing is scheduled in is empty", () => {
   const files = [
     ...readdirSync(FEED_DIR)
       .filter((f) => f.endsWith(".ics"))
@@ -113,6 +114,25 @@ test("all feeds parse and none are empty", () => {
     ),
   ];
   expect(files.length).toBeGreaterThan(20);
-  for (const f of files)
+
+  // Every category in the vocabulary gets a feed, so a committee with nothing
+  // scheduled yet can still be subscribed to. Its feed may be empty; a feed for
+  // a category that upcoming events DO carry may not — that would be events
+  // silently dropped on the way to subscribers.
+  const upcoming = JSON.parse(
+    readFileSync("content/generated/events-upcoming.json", "utf8"),
+  ) as { categories: string[] }[];
+  const scheduled = new Set(
+    [...upcoming, ...series]
+      .flatMap((e) => (e as { categories?: string[] }).categories ?? [])
+      .map(categorySlug),
+  );
+  for (const f of files) {
+    const category = f.match(/\/category\/(.+)\.ics$/)?.[1];
+    if (category && !scheduled.has(category)) {
+      veventsOf(f); // still has to parse
+      continue;
+    }
     expect(veventsOf(f).length, `${f} is empty`).toBeGreaterThan(0);
+  }
 });
