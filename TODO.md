@@ -68,6 +68,16 @@ Nothing here can be finished by a code change alone.
       `grep -rlE '^<(div|iframe|script|form|style|table)' content --include=*.md`.
       → `plans/svdsa-editor-wysiwyg-fidelity.md`
 
+- [ ] **Content images aren't optimised, and many have no width and height.**
+      Images in pages, posts and events (`public/media/`, 33 content files
+      reference them) are served as uploaded, and markdown `![]()` images
+      render without dimensions, so the page shifts as they load. The build
+      check exempts them (`data-content-images`); doing them properly means an
+      image step in `scripts/build-content.ts` (sizes from the file, AVIF/WebP
+      variants). Counted 2026-12-10 via
+      `grep -rlE '!\[|<img' content --include=*.md`.
+      → `plans/ssg-base-update.md`
+
 ## Editor
 
 - [ ] **Rich text doesn't look like the real page**, and has no honest way to
@@ -86,15 +96,21 @@ Nothing here can be finished by a code change alone.
 
 ## Infrastructure
 
-- [ ] **No scheduled rebuild.** `.github/workflows/` has only `ci.yml`. This is
-      a freshness optimization, not a correctness one — the calendar expands
-      recurrence rules against the reader's clock, so it cannot go stale
-      without one (there's a regression test that sets the clock to 2099).
-      Verified 2026-08-11.
-- [ ] **Redirects are partial.** Only the obvious archive redirects are in
-      `public/_redirects`; a full export from the WordPress Redirection plugin
-      needs WP admin. → `plans/svdsa-static-rebuild.md` § "Remaining before/at
-      deploy"
+- [ ] **The scheduled rebuild deploys nothing yet.**
+      `.github/workflows/nightly-rebuild.yml` skips its deploy until a
+      `CLOUDFLARE_API_TOKEN` secret is set. This is a freshness optimization,
+      not a correctness one — the calendar expands recurrence rules against
+      the reader's clock, so it cannot go stale without one (there's a
+      regression test that sets the clock to 2099). Checked 2026-12-10.
+- [ ] **There are no redirects.** `content/config/redirects.yaml` is empty, so
+      the generated `_redirects` is too (`wrangler dev` parses 0 rules,
+      2026-12-10). A full export from the WordPress Redirection plugin needs WP
+      admin. → `plans/svdsa-static-rebuild.md` § "Remaining before/at deploy"
+- [ ] **js-yaml is held at 4.x.** Version 5 is a rewrite: named exports only,
+      the YAML 1.2 core schema by default (no timestamps, no merge keys), and
+      a new dumper. Moving means checking that `scripts/build-content.ts`,
+      `scripts/lint-content.ts` and the editor (`editor/src/index.ts`, which
+      writes YAML back) parse and write the same. → `plans/ssg-base-update.md`
 
 ## Larger, not started
 
@@ -118,6 +134,7 @@ Nothing here can be finished by a code change alone.
 | `plans/svdsa-home-inplace-editing.md`    | Editing the home page by typing on it                 |
 | `plans/calendar-recurrence-restore.md`   | Recovering the rules the WXR re-import dropped        |
 | `plans/i18n.md`                          | Multilingual site (not started)                       |
+| `plans/ssg-base-update.md`               | What was taken from ssg-base, and what wasn't         |
 
 Each plan doc carries its own **Things not to do** section — traps already paid
 for. Read the one for your area before starting; that's where the negative

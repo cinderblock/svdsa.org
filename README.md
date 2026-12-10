@@ -4,8 +4,9 @@ A fast, mostly-static rebuild of the [Silicon Valley DSA](https://siliconvalleyd
 chapter website — replacing the WordPress backend with a prerendered React site
 that can be hosted cheaply on Cloudflare's free CDN with per-branch previews.
 
-Built on [`ssg-base`](https://github.com/cinderblock/ssg-base) (React Router 7 +
-Vite + Bun, prerendered).
+Built on [`ssg-base`](https://github.com/cinderblock/ssg-base) (React Router 8 +
+Vite 8 + Bun, prerendered), last brought up to date with its `c1faa1f` on
+2026-12-10 (`plans/ssg-base-update.md`).
 
 **Want to change something on the site?** See **[docs/editing.md](docs/editing.md)**
 — one flowchart from "I only want a WYSIWYG" to full git workflows.
@@ -126,7 +127,9 @@ and the `.ics` feeds. Consequences worth knowing:
   correctness requirement.
 - The build prerenders a bounded window (`PRERENDER_DAYS`, 90) of dated
   occurrence pages plus one page per series; dated URLs beyond the window render
-  client-side from the rule, so no `/event/<slug>/<date>/` link 404s.
+  client-side from the rule in the SPA shell (see
+  [Unknown paths](#unknown-paths-get-a-real-404)), so every
+  `/event/<slug>/<date>/` link shows its event.
 - `EXDATE`/`RDATE` express holiday skips and reschedules — several working
   groups genuinely need them.
 - Unsupported rules **fail the build** rather than silently dropping meetings.
@@ -272,8 +275,8 @@ Worker's Workers Builds connection is a plain root-directory setting.
 ```sh
 bun install          # one lockfile, installs both packages
 bun run dev          # dev server at http://localhost:9999
-bun run build        # assemble content + prerender all pages
-bun run preview      # preview the built static site
+bun run build        # assemble content + prerender all pages + build check
+bun run preview      # serve the build as Cloudflare does, at http://localhost:9997
 bun run editor:dev   # the editor SPA at http://localhost:9998
 ```
 
@@ -291,6 +294,28 @@ unaffected.
 Append `?light` to any URL — dev, production or a branch preview — to force the
 light palette regardless of the OS setting. Reviewing a design from a dark-mode
 machine is the case it exists for, so it ships rather than being dev-only.
+
+## Images
+
+Raster images that are part of the site's design (not content) live in
+`app/images/` and are shown with `<Picture>`. Importing one with `?picture`
+makes the build convert it with
+[vite-imagetools](https://github.com/JonasKruckenberg/imagetools) and sharp:
+AVIF, WebP, and a fallback, at widths up to 2560 px (never wider than the
+source), with hashed names in `/assets/`, and `width` and `height` set so the
+page doesn't shift as it loads. Directives before `picture` override the
+preset: the header logo is `brand-mark.png?w=34;68;102&picture`, its size at
+1×, 2× and 3×. The preset is in `vite.config.ts`.
+
+`bun run build` fails if a page has an `<img>` without `width` and `height`, or
+a raster image that isn't a `<Picture>` (one in `public/`, say). SVGs can be
+plain `<img>`s with `width` and `height`.
+
+**Content images are exempt.** Images in pages, posts and events (the migrated
+WordPress media in `public/media/`, and whatever members add through the
+editor) and the home page's photo strip render inside elements marked
+`data-content-images`, which the check skips: the build doesn't optimise
+content, and a member's edit shouldn't fail the build. See TODO.md.
 
 ## Forms & external services
 
@@ -313,10 +338,46 @@ future D1-backed events API) can be added later without changing hosting.
 ### Local
 
 ```sh
-bun run build        # -> build/client
+bun run build        # -> build/client, then scripts/check-build.ts
 bunx wrangler deploy --dry-run   # validate config
-bun run cf:dev       # serve the built site via wrangler locally
+bun run preview      # serve build/client with wrangler dev, on port 9997
 ```
+
+`bun run preview` applies `wrangler.jsonc` and `public/_headers` as Cloudflare
+does. The `hosting` Playwright project (`tests/hosting.spec.ts`) builds the
+site and runs against it: status codes, headers, redirects, and what an unknown
+path renders. The other specs run against the dev server, which can't show any
+of that. If the port fails with "Address already in use" on Windows, Hyper-V
+may have reserved it (`netsh int ipv4 show excludedportrange protocol=tcp`).
+
+### Unknown paths get a real 404
+
+`not_found_handling: "404-page"` answers every path that isn't a file with
+`build/client/404.html` and a 404 status. That file is React Router's SPA shell
+(`__spa-fallback.html`, renamed in `react-router.config.ts`), not a prerendered
+not-found page, because some real URLs have no static page: event dates past
+the prerendered window. With JS, the shell renders the route that matches the
+URL, so those show their event and anything else shows the not-found page.
+Without JS, the shell shows the not-found message (`HydrateFallback` in
+`app/root.tsx`).
+
+A prerendered page can't stand in for the shell: hydrating it at another URL
+renders the page it was built for. The old `single-page-application` setting
+served `index.html` for every unknown path, so they all showed the home page,
+with a 200. `scripts/check-build.ts` fails the build if `404.html` isn't the
+shell.
+
+`wrangler.jsonc` keeps the default `html_handling` (`auto-trailing-slash`): the
+WordPress URLs this site preserves end in a slash, so `/join` redirects to
+`/join/`.
+
+### Headers
+
+`public/_headers` sets security headers on every page and a year-long
+`immutable` cache for `/assets/` (Vite names those files by content hash).
+Workers static assets reads it from the build and doesn't serve it. The
+`Content-Security-Policy` has no `script-src`: React Router writes inline
+scripts into each page, and migrated content embeds third-party scripts.
 
 ### First-time setup (Cloudflare dashboard — needs the repo on a Git host)
 
