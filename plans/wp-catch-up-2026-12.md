@@ -61,6 +61,11 @@ Content (needs a re-import, not hand edits):
   from `navigation.yaml`, and `matchesFacet` keys off "committee". The
   re-import maps live names onto ours.
 - Old category-list URLs keep working via 301s in `redirects.yaml`.
+- 2026-12-11: **Instagram images are shown on the site** (Cameron: "we want
+  the instagram images to be visible on the site"). The chapter publishes those
+  posts itself, so showing them is not scraping; they are hot-linked from
+  Instagram's CDN at view time and never land in git or the build output (the
+  photo rule in CLAUDE.md is about the repo).
 
 ## Plan
 
@@ -76,9 +81,35 @@ Bucket A — faithful ports, config-level (doing now):
        `/events/category/sv-dsa/<cat>/list/` to it.
 6. [x] Close the emoji / Electoral items in TODO.md.
 
-Bucket B — new UI surfaces (need Cameron's yes): Instagram feed, Voters' Guide
-hero button, Day view, Outlook subscribe links, a rendered upcoming-events list
-on group pages.
+Bucket B — new UI surfaces (need Cameron's yes): Voters' Guide hero button,
+Day view, Outlook subscribe links, a rendered upcoming-events list on group
+pages. Instagram feed: yes (2026-12-11), see below.
+
+Instagram feed (current):
+
+Design: the live site's Smash Balloon plugin calls Meta's Instagram API and
+hot-links `scontent-*.cdninstagram.com` URLs (8 posts, 4 columns). Ours does
+the same from the site Worker, the standard pattern for a static site:
+
+- `worker/index.ts` becomes the site Worker's script; `run_worker_first:
+  ["/api/*"]` so every page is still served as a static asset without running
+  it. `GET /api/instagram` returns the cached feed as JSON.
+- A cron (every 30 min) fetches `me/media` from `graph.instagram.com` and
+  stores the feed in KV; weekly it refreshes the long-lived token (60-day
+  life, refreshable once 24 h old) and stores the new one in KV. Media URLs
+  are signed and expire, which is why the feed is re-fetched, not baked in.
+- Seam: `SocialFeedSource` (`worker/social/types.ts`), Instagram behind it.
+- Home page: an "On Instagram" grid after the photos, fetched after
+  hydration; the prerendered page shows a link to the profile, so no-JS
+  readers and a failed fetch still get somewhere. Heading is a home slot.
+
+Steps:
+
+1. [ ] Code + tests (worker, KV token store, home grid, slot).
+2. [ ] Cameron: create the KV namespace on the test account (authorize).
+3. [ ] Chapter: Meta app with Instagram API (Instagram Login), the chapter
+       account as Instagram tester, generate a token for it.
+4. [ ] Seed the token into KV (authorize), push, probe production.
 
 Bucket C — content re-sync: fresh WXR export (WP admin, Cameron), then the
 WebPress importer's recurrence gap (`plans/calendar-recurrence-restore.md` §
@@ -128,10 +159,8 @@ WebPress importer's recurrence gap (`plans/calendar-recurrence-restore.md` §
 
 ## Open questions
 
-1. Instagram feed: recommend **not** auto-pulling (photo-consent rule in
-   CLAUDE.md, and Meta's API needs a chapter-owned app + token). Link out
-   instead, unless the chapter wants it.
-2. Who exports the WXR, and when.
+1. Who exports the WXR, and when.
+2. Who holds the chapter's Instagram login (needed once, to make the token).
 
 ## Things not to do
 
