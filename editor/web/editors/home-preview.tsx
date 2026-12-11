@@ -1,9 +1,9 @@
 /**
  * The home page, edited by typing on it.
  *
- * The home page is not a document — it is a fixed layout with fourteen short
+ * The home page is not a document — it is a fixed layout with fifteen short
  * string slots, kept in `content/pages/home.md`'s frontmatter. Shown through the
- * generic editor that is fourteen unlabelled text boxes beside an empty body, so
+ * generic editor that is fifteen unlabelled text boxes beside an empty body, so
  * this pane replaces all three normal modes for that one file.
  *
  * Fidelity comes from rendering the site's OWN route, not a lookalike:

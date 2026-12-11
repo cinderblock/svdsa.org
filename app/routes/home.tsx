@@ -4,10 +4,17 @@ import { expandEvents, postsIndex, upcomingEvents } from "~/lib/data";
 import { isUpcoming, shortDate } from "~/lib/format";
 import { useNow } from "~/lib/useNow";
 import { EventCard } from "~/components/EventCard";
+import { InstagramFeed } from "~/components/InstagramFeed";
 // Every word on this page is a <Slot>, so the browser editor can render this
 // very component with live values and make each one editable in place.
 import { Slot } from "~/components/HomeSlot";
-import { CHAPTER_PHOTOS, EXTERNAL, SITE, WORKING_GROUPS } from "~/lib/site";
+import {
+  CHAPTER_PHOTOS,
+  EXTERNAL,
+  SITE,
+  SOCIALS,
+  WORKING_GROUPS,
+} from "~/lib/site";
 import { chapterDay, isTodayOrLater } from "~/lib/today";
 
 export const meta: MetaFunction = () => {
@@ -21,6 +28,9 @@ export const meta: MetaFunction = () => {
     { name: "twitter:card", content: "summary" },
   ];
 };
+
+/** The feed is shown while content/config/socials.yaml lists the account. */
+const INSTAGRAM = SOCIALS.find((s) => s.label === "Instagram");
 
 export default function Home() {
   const now = useNow();
@@ -97,6 +107,20 @@ export default function Home() {
                 </figure>
               ))}
             </div>
+          </div>
+        </section>
+      )}
+
+      {INSTAGRAM && (
+        <section className="section">
+          <div className="container">
+            <div className="section__head">
+              <h2>
+                <Slot k="instagramHeading" />
+              </h2>
+              <a href={INSTAGRAM.href}>Follow us on Instagram →</a>
+            </div>
+            <InstagramFeed profileUrl={INSTAGRAM.href} />
           </div>
         </section>
       )}

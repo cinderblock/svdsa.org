@@ -93,3 +93,24 @@ test("redirects to URLs without .html", async ({ request }) => {
 test("doesn't serve _headers itself", async ({ request }) => {
   expect((await request.get("/_headers")).status()).toBe(404);
 });
+
+test.describe("the site Worker", () => {
+  // `wrangler dev` starts with an empty local KV, so the feed is not set up.
+  test("/api/instagram says, in JSON, that the feed isn't set up", async ({
+    request,
+  }) => {
+    const response = await request.get("/api/instagram");
+    expect(response.status()).toBe(503);
+    expect(response.headers()["content-type"]).toContain("application/json");
+    expect(response.headers()["cache-control"]).toBe("no-store");
+    expect((await response.json()).error).toContain(
+      "The Instagram feed isn't set up",
+    );
+  });
+
+  test("any other /api/ path is the site's 404", async ({ request }) => {
+    const response = await request.get("/api/nothing-here");
+    expect(response.status()).toBe(404);
+    expect(await response.text()).toContain("Page not found");
+  });
+});

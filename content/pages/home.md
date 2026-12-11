@@ -13,6 +13,7 @@ ctaPrimary: Join us
 ctaEvents: See upcoming events
 ctaDonate: Donate
 photosHeading: In the streets
+instagramHeading: On Instagram
 eventsHeading: Upcoming events
 groupsHeading: Where the work happens
 groupsIntro: >-

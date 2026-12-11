@@ -19,7 +19,7 @@
     "test:ui": "playwright test --ui",
     "fmt": "oxfmt --write .",
     "fmt:check": "oxfmt --check .",
-    "typecheck": "bun run build:content && react-router typegen && tsc && cd editor && bun run typecheck",
+    "typecheck": "bun run build:content && react-router typegen && tsc && wrangler types worker/worker-configuration.d.ts && tsc -p worker && cd editor && bun run typecheck",
     "prepare": "lefthook install",
     "lint:content": "bun run scripts/lint-content.ts"
   },

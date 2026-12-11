@@ -95,7 +95,7 @@ islands. Closing both is planned in
 
 ## The home page, which is none of those things
 
-The front page has no body. It's a fixed layout with fourteen word-shaped holes
+The front page has no body. It's a fixed layout with fifteen word-shaped holes
 in it, filled from `content/pages/home.md`'s frontmatter — so all three views
 above show an empty document, and the words end up as unlabelled text boxes in
 the metadata form.

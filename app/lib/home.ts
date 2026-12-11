@@ -27,6 +27,7 @@ export interface HomeCopy {
   ctaEvents: string;
   ctaDonate: string;
   photosHeading: string;
+  instagramHeading: string;
   eventsHeading: string;
   groupsHeading: string;
   groupsIntro: string;
@@ -63,6 +64,7 @@ export const HOME_SLOTS: HomeSlot[] = [
   { key: "ctaEvents", label: "Events button", section: "Hero" },
   { key: "ctaDonate", label: "Donate button", section: "Hero" },
   { key: "photosHeading", label: "Heading", section: "Photos" },
+  { key: "instagramHeading", label: "Heading", section: "Instagram" },
   { key: "eventsHeading", label: "Heading", section: "Upcoming events" },
   { key: "groupsHeading", label: "Heading", section: "Working groups" },
   {
@@ -85,6 +87,7 @@ export const DEFAULTS: HomeCopy = {
   ctaEvents: "See upcoming events",
   ctaDonate: "Donate",
   photosHeading: "In the streets",
+  instagramHeading: "On Instagram",
   eventsHeading: "Upcoming events",
   groupsHeading: "Where the work happens",
   groupsIntro: "Members organize through working groups.",

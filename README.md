@@ -346,12 +346,14 @@ These are configured in `app/lib/site.ts`.
 
 ## Deployment — Cloudflare Workers Static Assets
 
-The site deploys as an **assets-only Worker** (`wrangler.jsonc`): Cloudflare
-serves the prerendered `build/client` from its edge. A Worker script (e.g. a
-future D1-backed events API) can be added later without changing hosting.
+The site deploys as a Worker with static assets (`wrangler.jsonc`): Cloudflare
+serves the prerendered `build/client` from its edge. The Worker's script
+(`worker/index.ts`) runs only for `/api/*` (`run_worker_first`); today that is
+just the Instagram feed. Every page and asset is served without running it.
 
-- **Free tier:** static-asset requests are free and unmetered; a static site
-  effectively costs nothing.
+- **Free tier:** static-asset requests are free and unmetered. The script runs
+  for one `/api/instagram` request per home-page view (cached 5 minutes) and a
+  cron every half hour, well inside the free plan's limits.
 - **Custom domain:** fully supported on the free plan — add the domain to the
   Worker once DSA's domain is on Cloudflare DNS.
 
@@ -401,6 +403,39 @@ browser would keep that 404. The default (`max-age=0, must-revalidate` with an
 ETag) costs one 304 per asset per visit instead. The
 `Content-Security-Policy` has no `script-src`: React Router writes inline
 scripts into each page, and migrated content embeds third-party scripts.
+
+### Instagram feed
+
+The home page shows the chapter's 8 latest Instagram posts, as the WordPress
+site's Smash Balloon plugin did. The pictures are hot-linked from Instagram's
+CDN at view time; nothing is copied into the repo or the build.
+
+- A cron (`*/30 * * * *`) fetches them from Meta's
+  [Instagram API with Instagram Login](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login)
+  and stores them in the `SOCIAL` KV namespace (`instagram:feed`).
+  `GET /api/instagram` serves that copy. Post image URLs are signed and expire,
+  which is why the feed is re-fetched rather than built in.
+- Auth is one long-lived token for the chapter's account, in KV under
+  `instagram:token`. It lasts 60 days; the cron renews it weekly and writes the
+  new one back, so it never lapses while the cron runs.
+- Until a token is there, `/api/instagram` answers 503 with the reason, and the
+  home page says the posts didn't load and links to the profile.
+- The section shows while `content/config/socials.yaml` lists Instagram; its
+  heading is a home-page slot.
+
+Putting a token in (needed once, or again if the cron stops for 60 days or the
+chapter's password changes): make one for the account in the Meta app's
+Instagram API setup, save it to a file, then
+
+```sh
+bunx wrangler kv key put instagram:token --binding SOCIAL --remote --path <file>
+```
+
+and delete the file. The next request fetches the feed.
+
+The code: `worker/social/instagram.ts` (API, token renewal) behind
+`SocialFeedSource` (`worker/social/types.ts`), `worker/index.ts` (endpoint,
+cron, KV), and `app/components/InstagramFeed.tsx`.
 
 ### First-time setup (Cloudflare dashboard — needs the repo on a Git host)
 

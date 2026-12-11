@@ -105,8 +105,14 @@ the same from the site Worker, the standard pattern for a static site:
 
 Steps:
 
-1. [ ] Code + tests (worker, KV token store, home grid, slot).
-2. [ ] Cameron: create the KV namespace on the test account (authorize).
+1. [x] Code + tests (worker, KV token store, home grid, slot), on branch
+       `instagram-feed` (worktree `.t3/worktrees/instagram-feed`). **Not
+       pushed**: Workers Builds would deploy it, and with no KV `id` in
+       `wrangler.jsonc` wrangler auto-provisions a namespace, which is a
+       Cloudflare change that needs Cameron's yes.
+2. [ ] Cameron: create the KV namespace on the test account (authorize
+       `wrangler kv namespace create site-social`), then put its id in
+       `wrangler.jsonc`.
 3. [ ] Chapter: Meta app with Instagram API (Instagram Login), the chapter
        account as Instagram tester, generate a token for it.
 4. [ ] Seed the token into KV (authorize), push, probe production.
