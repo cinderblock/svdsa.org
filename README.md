@@ -110,8 +110,11 @@ docs say the first matching rule wins, and `wrangler dev` agrees, but
 production let a catch-all `/events/*` beat every more specific rule under it,
 whatever the order. So The Events Calendar's archive is spelled out view by
 view (`/events/list/…`, `/events/month/…`), and `renderRedirects` fails the
-build on an overlap. `wrangler dev` is not evidence for redirect behaviour:
-probe production.
+build on an overlap. Static rules are emitted above every splat: Cloudflare
+counts any rule after the first splat as dynamic, against a limit of 100, and
+the build fails past either limit. `wrangler dev` is not evidence for redirect
+behaviour (it skips excess rules with a warning where a deploy fails): probe
+production.
 
 `scripts/redirects.ts` **fails the build** rather than shipping a rule that
 can't work: a relative path (silently never matches), a self-redirect, a

@@ -84,9 +84,17 @@ export function eventsCalendarRedirects(
   return [...archive, ...perCategory];
 }
 
+/** Cloudflare's limits for one `_redirects` file. */
+export const MAX_STATIC = 2000;
+export const MAX_DYNAMIC = 100;
+
+/** A splat or a placeholder makes a rule dynamic. */
+const isDynamic = (from: string) => /\*|:[A-Za-z]/.test(from);
+
 export function renderRedirects(rules: RedirectRule[]): string {
   const froms = new Set<string>();
-  const lines: string[] = [];
+  const staticLines: string[] = [];
+  const dynamicLines: string[] = [];
 
   for (const r of rules) {
     const from = (r.from ?? "").trim();
@@ -100,8 +108,9 @@ export function renderRedirects(rules: RedirectRule[]): string {
     if (froms.has(from))
       throw new BadRedirect(`${from} is redirected more than once`);
     froms.add(from);
-    if (r.why) lines.push(`# ${r.why}`);
-    lines.push(`${from} ${to} 301`);
+    const out = isDynamic(from) ? dynamicLines : staticLines;
+    if (r.why) out.push(`# ${r.why}`);
+    out.push(`${from} ${to} 301`);
   }
 
   // Overlapping rules that disagree. Cloudflare's docs say first match wins,
@@ -134,6 +143,23 @@ export function renderRedirects(rules: RedirectRule[]): string {
       );
   }
 
+  // Every static rule goes above every dynamic one. Cloudflare counts any rule
+  // after the first splat as dynamic, against a limit of 100: with statics
+  // interleaved, 89 static + 43 dynamic counted as 104 dynamic, and the deploy
+  // failed in Workers Builds while wrangler dev merely skipped the excess with
+  // a warning. Safe to reorder because overlapping rules agree (above).
+  const nStatic = staticLines.filter((l) => !l.startsWith("#")).length;
+  const nDynamic = dynamicLines.filter((l) => !l.startsWith("#")).length;
+  if (nStatic > MAX_STATIC)
+    throw new BadRedirect(
+      `${nStatic} static rules; Cloudflare allows ${MAX_STATIC}`,
+    );
+  if (nDynamic > MAX_DYNAMIC)
+    throw new BadRedirect(
+      `${nDynamic} rules with a splat or placeholder; Cloudflare allows ${MAX_DYNAMIC}`,
+    );
+
+  const lines = [...staticLines, ...dynamicLines];
   return lines.length
     ? `# Generated from content/config/redirects.yaml and event-categories.yaml — do not edit.\n${lines.join("\n")}\n`
     : "";

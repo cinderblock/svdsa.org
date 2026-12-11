@@ -200,3 +200,22 @@ test("renderRedirects refuses rules that can both match one URL", () => {
     ]),
   ).toThrow(/overlaps \/events\/\*/);
 });
+
+test("renderRedirects puts every static rule above the first splat", () => {
+  // Cloudflare counts everything after the first splat as dynamic (limit 100);
+  // interleaving made 89 static + 43 dynamic count as 104 and failed the deploy.
+  const out = renderRedirects([
+    { from: "/a/*", to: "/x/" },
+    { from: "/b", to: "/y/" },
+  ]);
+  const body = out.split("\n").filter((l) => l && !l.startsWith("#"));
+  expect(body).toEqual(["/b /y/ 301", "/a/* /x/ 301"]);
+});
+
+test("renderRedirects refuses more dynamic rules than Cloudflare allows", () => {
+  const many = Array.from({ length: 101 }, (_, i) => ({
+    from: `/old${i}/*`,
+    to: "/new/",
+  }));
+  expect(() => renderRedirects(many)).toThrow(/Cloudflare allows 100/);
+});

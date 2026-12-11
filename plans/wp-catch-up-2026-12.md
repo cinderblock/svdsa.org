@@ -101,6 +101,13 @@ WebPress importer's recurrence gap (`plans/calendar-recurrence-restore.md` §
   `sv-dsa` category gets views not a splat, and `renderRedirects` fails the
   build on overlapping rules with different targets. Probe production, not
   `wrangler dev`, for anything redirect-shaped.
+- **Cloudflare counts every rule after the first splat as dynamic** (limit
+  100). `6177798` interleaved 89 static and 43 dynamic rules, which counted as
+  104; Workers Builds failed the deploy (no log reaches GitHub), while
+  `wrangler dev` only warned "Maximum number of dynamic rules supported is 100. Skipping remaining 28 lines" and `wrangler deploy --dry-run` passed.
+  `renderRedirects` now emits statics first and fails the build past either
+  limit. Read `wrangler dev`'s `_redirects` warnings; they're the only local
+  signal.
 - Category targets are paths, `/calendar/category/<slug>/`, prerendered, so
   a reader without JS gets the filtered list.
 - WebKit in the dev server re-renders a `setSearchParams` navigation 6–7 s
@@ -114,11 +121,8 @@ WebPress importer's recurrence gap (`plans/calendar-recurrence-restore.md` §
 
 - On `red`: `6ad594e` menu, `d8f2a38` category redirects, `49a2e2c` category
   pages, `6177798` overlap-free redirects. CI green on all.
-- **Workers Builds failed for `site` on `6177798`** (`edit` passed) —
-  build `ba8c9abc-bf94-4f06-9568-5d1349ab9b05`. GitHub shows no log; local
-  `bun run build` and `wrangler deploy --dry-run` both pass. Production is
-  still on `49a2e2c`, where every category URL 301s to plain `/calendar`.
-  Needs the build log (Cloudflare dashboard) before anything else.
+- Workers Builds failed for `site` on `6177798` and `961ac94`: too many
+  dynamic redirect rules (see Findings). Fixed by emitting statics first.
 
 ## Open questions
 
