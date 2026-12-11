@@ -117,12 +117,14 @@ WebPress importer's recurrence gap (`plans/calendar-recurrence-restore.md` §
 - Both `linktr.ee/silicon_valley_dsa` and `linktr.ee/siliconvalleydsa` answer
   200; the live site links the latter everywhere.
 
-## Current state (2026-12-10 4:10 PM PST)
+## Current state (2026-12-10 4:45 PM PST)
 
-- On `red`: `6ad594e` menu, `d8f2a38` category redirects, `49a2e2c` category
-  pages, `6177798` overlap-free redirects. CI green on all.
-- Workers Builds failed for `site` on `6177798` and `961ac94`: too many
-  dynamic redirect rules (see Findings). Fixed by emitting statics first.
+- Bucket A done and live: `6ad594e`, `d8f2a38`, `49a2e2c`, `6177798`,
+  `91c240f` on `red`. CI and both Workers Builds green on `91c240f`.
+  Production probed: every category listing 301s to its
+  `/calendar/category/<slug>/` page, `/events/…` to `/calendar`, `/feed/` to
+  `/blog`.
+- Waiting on Cameron: Bucket B decisions, and a fresh WXR export for Bucket C.
 
 ## Open questions
 
