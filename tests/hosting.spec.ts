@@ -108,6 +108,14 @@ test.describe("the site Worker", () => {
     );
   });
 
+  test("a picture we don't have is a 404 nothing caches", async ({
+    request,
+  }) => {
+    const response = await request.get("/api/instagram/image/123");
+    expect(response.status()).toBe(404);
+    expect(response.headers()["cache-control"]).toBe("no-store");
+  });
+
   test("any other /api/ path is the site's 404", async ({ request }) => {
     const response = await request.get("/api/nothing-here");
     expect(response.status()).toBe(404);

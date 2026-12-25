@@ -352,8 +352,9 @@ serves the prerendered `build/client` from its edge. The Worker's script
 just the Instagram feed. Every page and asset is served without running it.
 
 - **Free tier:** static-asset requests are free and unmetered. The script runs
-  for one `/api/instagram` request per home-page view (cached 5 minutes) and a
-  cron every half hour, well inside the free plan's limits.
+  for the home page's Instagram feed (one request per view and per 2 minutes a
+  page stays open, plus 8 pictures a browser then keeps for a day) and a cron
+  every 5 minutes. The free plan covers 100,000 Worker requests a day.
 - **Custom domain:** fully supported on the free plan — add the domain to the
   Worker once DSA's domain is on Cloudflare DNS.
 
@@ -407,14 +408,23 @@ scripts into each page, and migrated content embeds third-party scripts.
 ### Instagram feed
 
 The home page shows the chapter's 8 latest Instagram posts, as the WordPress
-site's Smash Balloon plugin did. The pictures are hot-linked from Instagram's
-CDN at view time; nothing is copied into the repo or the build.
+site's Smash Balloon plugin did. The site Worker keeps its own copy of the
+posts and their pictures, so visitors' browsers never contact Instagram and a
+picture can't break when Instagram's signed URL for it expires. Nothing is
+copied into the repo or the build.
 
-- A cron (`*/30 * * * *`) fetches them from Meta's
+- The Worker gets the posts from Meta's
   [Instagram API with Instagram Login](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login)
-  and stores them in the `SOCIAL` KV namespace (`instagram:feed`).
-  `GET /api/instagram` serves that copy. Post image URLs are signed and expire,
-  which is why the feed is re-fetched rather than built in.
+  and stores them in the `SOCIAL` KV namespace: the list in `instagram:feed`,
+  each picture in `instagram:image:<id>`. `GET /api/instagram` and
+  `GET /api/instagram/image/<id>` serve them.
+- Instagram has no notification for a new post, so the Worker checks: every 5
+  minutes by cron, and in the background when someone loads the feed and the
+  last check is over 2 minutes old. It writes to KV only when something changed.
+- An open page asks again every 2 minutes while it's visible, so a new post
+  appears without a reload.
+- A post deleted on Instagram leaves the page after the next check, and its
+  picture is deleted from KV.
 - Auth is one long-lived token for the chapter's account, in KV under
   `instagram:token`. It lasts 60 days; the cron renews it weekly and writes the
   new one back, so it never lapses while the cron runs.
@@ -434,8 +444,9 @@ bunx wrangler kv key put instagram:token --binding SOCIAL --remote --path <file>
 and delete the file. The next request fetches the feed.
 
 The code: `worker/social/instagram.ts` (API, token renewal) behind
-`SocialFeedSource` (`worker/social/types.ts`), `worker/index.ts` (endpoint,
-cron, KV), and `app/components/InstagramFeed.tsx`.
+`SocialFeedSource` (`worker/social/types.ts`), `worker/social/refresh.ts`
+(keeping our copy), `worker/index.ts` (endpoints, cron, KV), and
+`app/components/InstagramFeed.tsx`.
 
 ### First-time setup (Cloudflare dashboard — needs the repo on a Git host)
 

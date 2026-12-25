@@ -34,8 +34,9 @@
   // The Instagram feed and its token (worker/social/instagram.ts). On the SVDSA
   // *test* account; the chapter's account gets its own namespace.
   "kv_namespaces": [{ "binding": "SOCIAL" }],
-  // Re-fetch the Instagram feed every half hour (worker/index.ts).
-  "triggers": { "crons": ["*/30 * * * *"] },
+  // Check Instagram for new posts every 5 minutes. Visits start checks too
+  // (worker/index.ts).
+  "triggers": { "crons": ["*/5 * * * *"] },
   "workers_dev": true,
   "preview_urls": true,
   // Settings for `wrangler preview` (a Workers Builds preview command). Empty:

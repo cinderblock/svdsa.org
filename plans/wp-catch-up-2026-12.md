@@ -63,9 +63,11 @@ Content (needs a re-import, not hand edits):
 - Old category-list URLs keep working via 301s in `redirects.yaml`.
 - 2026-12-11: **Instagram images are shown on the site** (Cameron: "we want
   the instagram images to be visible on the site"). The chapter publishes those
-  posts itself, so showing them is not scraping; they are hot-linked from
-  Instagram's CDN at view time and never land in git or the build output (the
-  photo rule in CLAUDE.md is about the repo).
+  posts itself, so showing them is not scraping, and they never land in git or
+  the build output (the photo rule in CLAUDE.md is about the repo).
+- 2026-12-24: **serve the pictures from our site, near-live, and keep a page
+  that's left open up to date** (Cameron). Replaces hot-linking and the
+  half-hour cron.
 
 ## Plan
 
@@ -88,16 +90,21 @@ pages. Instagram feed: yes (2026-12-11), see below.
 Instagram feed (current):
 
 Design: the live site's Smash Balloon plugin calls Meta's Instagram API and
-hot-links `scontent-*.cdninstagram.com` URLs (8 posts, 4 columns). Ours does
-the same from the site Worker, the standard pattern for a static site:
+hot-links `scontent-*.cdninstagram.com` URLs (8 posts, 4 columns). Ours calls
+the same API from the site Worker, and serves its own copy of the pictures:
 
 - `worker/index.ts` becomes the site Worker's script; `run_worker_first:
   ["/api/*"]` so every page is still served as a static asset without running
   it. `GET /api/instagram` returns the cached feed as JSON.
-- A cron (every 30 min) fetches `me/media` from `graph.instagram.com` and
-  stores the feed in KV; weekly it refreshes the long-lived token (60-day
-  life, refreshable once 24 h old) and stores the new one in KV. Media URLs
-  are signed and expire, which is why the feed is re-fetched, not baked in.
+- Instagram's webhooks have no "new post" field, so we poll `me/media` on
+  `graph.instagram.com`: a 5-minute cron, plus a background check when a visit
+  finds the last one over 2 minutes old. An open page re-asks every 2 minutes
+  while visible.
+- `worker/social/refresh.ts` copies each new post's picture into KV and writes
+  only on change (the free plan allows 1,000 KV writes a day). A post that
+  leaves the feed has its picture deleted.
+- The cron renews the long-lived token weekly (60-day life, refreshable once
+  24 h old) and stores the new one in KV.
 - Seam: `SocialFeedSource` (`worker/social/types.ts`), Instagram behind it.
 - Home page: an "On Instagram" grid after the photos, fetched after
   hydration; the prerendered page shows a link to the profile, so no-JS

@@ -6,8 +6,12 @@
  * link to the profile and empty tiles, so a reader without JavaScript, or one
  * whose fetch fails, still has a way to the posts.
  *
- * The pictures are the chapter's own published posts, hot-linked from
- * Instagram's CDN. Nothing is copied into the repo or the build.
+ * The pictures are the chapter's own published posts, served from the site
+ * Worker's copy, so a visitor's browser never contacts Instagram. Nothing is
+ * copied into the repo or the build.
+ *
+ * A page left open keeps itself up to date: it asks again every POLL_MS while
+ * it's visible, and right away when someone comes back to it.
  */
 
 import { useEffect, useState } from "react";
@@ -17,6 +21,8 @@ import {
   type SocialFeedError,
   type SocialPost,
 } from "../../worker/social/types";
+
+const POLL_MS = 2 * 60 * 1000;
 
 type State =
   | { status: "loading" }
@@ -46,18 +52,37 @@ export function InstagramFeed({ profileUrl }: { profileUrl: string }) {
 
   useEffect(() => {
     const ac = new AbortController();
-    fetch("/api/instagram", { signal: ac.signal })
-      .then(async (res) => {
+    let lastLoad = 0;
+
+    const load = async () => {
+      lastLoad = Date.now();
+      try {
+        const res = await fetch("/api/instagram", { signal: ac.signal });
         const body = (await res.json()) as SocialFeed | SocialFeedError;
         if ("error" in body) throw new Error(body.error);
         setState({ status: "ready", posts: body.posts });
-      })
-      .catch((e: unknown) => {
+      } catch (e) {
         if (ac.signal.aborted) return;
         console.error("Instagram feed:", e);
-        setState({ status: "error" });
-      });
-    return () => ac.abort();
+        // Posts already on the page stay; the next poll tries again.
+        setState((s) => (s.status === "ready" ? s : { status: "error" }));
+      }
+    };
+    const loadIfVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const onVisible = () => {
+      if (Date.now() - lastLoad >= POLL_MS) loadIfVisible();
+    };
+
+    void load();
+    const timer = setInterval(loadIfVisible, POLL_MS);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      ac.abort();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
 
   if (state.status === "error") {
@@ -84,12 +109,7 @@ export function InstagramFeed({ profileUrl }: { profileUrl: string }) {
       {state.posts.map((p) => (
         <li key={p.id} className="insta-grid__tile">
           <a href={p.url}>
-            <img
-              src={p.image}
-              alt={altText(p)}
-              loading="lazy"
-              referrerPolicy="no-referrer"
-            />
+            <img src={p.image} alt={altText(p)} loading="lazy" />
             {KIND_LABEL[p.kind] && (
               <span className="insta-grid__kind">{KIND_LABEL[p.kind]}</span>
             )}

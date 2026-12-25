@@ -18,9 +18,8 @@ export interface SocialPost {
   /** The post on the network. Each tile links here. */
   url: string;
   /**
-   * The picture to show: the photo, an album's first photo, or a video's
-   * cover. Hot-linked from the network's CDN. The URL is signed and expires,
-   * which is why the feed is re-fetched on a schedule, never baked into a build.
+   * The picture to show, as a path on this site: the photo, an album's first
+   * photo, or a video's cover, copied by ./refresh.ts.
    */
   image: string;
   /** The post's caption, or "" if it has none. The page uses it as alt text. */
@@ -30,10 +29,16 @@ export interface SocialPost {
   postedAt: string;
 }
 
+/** A post as the network gives it, before its picture is copied. */
+export interface SourcePost extends Omit<SocialPost, "image"> {
+  /** The picture on the network's CDN. Often a signed URL that expires. */
+  sourceImage: string;
+}
+
 /** What `GET /api/instagram` returns. */
 export interface SocialFeed {
-  /** When the Worker last fetched it, ISO-8601 UTC. */
-  fetchedAt: string;
+  /** When the posts last changed, ISO-8601 UTC. Not when they were checked. */
+  changedAt: string;
   posts: SocialPost[];
 }
 
@@ -44,7 +49,7 @@ export interface SocialFeedError {
 
 export interface SocialFeedSource {
   /** The newest `limit` posts, newest first. */
-  latest(limit: number): Promise<SocialPost[]>;
+  latest(limit: number): Promise<SourcePost[]>;
   /** Periodic upkeep, such as renewing an expiring token. Run by the cron. */
   maintain(): Promise<void>;
 }

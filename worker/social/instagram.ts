@@ -16,7 +16,7 @@
  * documents these endpoints. So a request URL is a secret: never log one.
  */
 
-import type { SocialFeedSource, SocialPost } from "./types";
+import type { SocialFeedSource, SocialPost, SourcePost } from "./types";
 
 const GRAPH = "https://graph.instagram.com";
 
@@ -112,7 +112,7 @@ export function instagramSource(
           access_token: accessToken,
         },
       );
-      const posts: SocialPost[] = [];
+      const posts: SourcePost[] = [];
       for (const m of data) {
         // A video's media_url is the video itself; its cover is thumbnail_url.
         // Meta also says media_url may be missing, in which case
@@ -128,7 +128,7 @@ export function instagramSource(
         posts.push({
           id: m.id,
           url: m.permalink,
-          image,
+          sourceImage: image,
           caption: m.caption ?? "",
           kind: KIND[m.media_type] ?? "image",
           postedAt: new Date(m.timestamp).toISOString(),
