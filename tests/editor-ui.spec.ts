@@ -110,6 +110,12 @@ async function openSeries(page: Page) {
 }
 
 test.describe("editor: recurrence widget", () => {
+  // These tests name December 2026 dates, and the preview lists only upcoming
+  // ones, so hold the date before them.
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-01T20:00:00Z"));
+  });
+
   test("shows an existing rule in plain language, not as JSON", async ({
     page,
   }) => {
