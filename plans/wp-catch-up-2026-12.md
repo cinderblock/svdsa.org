@@ -112,17 +112,18 @@ the same API from the site Worker, and serves its own copy of the pictures:
 
 Steps:
 
-1. [x] Code + tests (worker, KV token store, home grid, slot), on branch
-       `instagram-feed` (worktree `.t3/worktrees/instagram-feed`). **Not
-       pushed**: Workers Builds would deploy it, and with no KV `id` in
-       `wrangler.jsonc` wrangler auto-provisions a namespace, which is a
-       Cloudflare change that needs Cameron's yes.
-2. [ ] Cameron: create the KV namespace on the test account (authorize
-       `wrangler kv namespace create site-social`), then put its id in
-       `wrangler.jsonc`.
-3. [ ] Chapter: Meta app with Instagram API (Instagram Login), the chapter
-       account as Instagram tester, generate a token for it.
-4. [ ] Seed the token into KV (authorize), push, probe production.
+1. [x] Code + tests, on branch `instagram-feed` (worktree
+       `.t3/worktrees/instagram-feed`).
+2. [x] KV namespace `site-social` on the test account (Cameron's yes,
+       2026-12-25), its id in `wrangler.jsonc`.
+3. [ ] Chapter: find who holds the Instagram login (Cameron is asking at the
+       chapter meeting). Then a Meta app with Instagram API (Instagram Login),
+       the chapter account as Instagram tester, and a token for it.
+4. [ ] Seed the token into KV (authorize), and check the feed on the branch's
+       preview.
+5. [ ] Gemini review of the new home-page text, merge to `red`, probe
+       production. Don't merge before the token is in: the home page would say
+       the posts didn't load.
 
 Bucket C — content re-sync: fresh WXR export (WP admin, Cameron), then the
 WebPress importer's recurrence gap (`plans/calendar-recurrence-restore.md` §

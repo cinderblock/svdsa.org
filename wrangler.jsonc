@@ -33,7 +33,9 @@
   // previews with it.
   // The Instagram feed and its token (worker/social/instagram.ts). On the SVDSA
   // *test* account; the chapter's account gets its own namespace.
-  "kv_namespaces": [{ "binding": "SOCIAL" }],
+  "kv_namespaces": [
+    { "binding": "SOCIAL", "id": "f2917c630ad643dda531d25ea365a68c" },
+  ],
   // Check Instagram for new posts every 5 minutes. Visits start checks too
   // (worker/index.ts).
   "triggers": { "crons": ["*/5 * * * *"] },
